@@ -1,0 +1,2165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>おいたよメモ（クラス・複数児童対応ばん）</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Zen Maru Gothic（UD配慮の丸ゴシック） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Zen Maru Gothic"', '"Hiragino Maru Gothic ProN"', '"BIZ UDPGothic"', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF8F2',
+            warmgray: '#F2EFE6',
+            ink: '#2C2C2C',
+            subink: '#575B6B',
+            udblue: {
+              light: '#E3F2FD',
+              DEFAULT: '#1976D2',
+              dark: '#0D47A1',
+            },
+            udgreen: {
+              light: '#E8F5E9',
+              DEFAULT: '#2E7D32',
+              dark: '#1B5E20',
+            },
+            udorange: {
+              light: '#FFF3E0',
+              DEFAULT: '#E65100',
+              dark: '#BF360C',
+            },
+            udyellow: {
+              light: '#FFFDE7',
+              DEFAULT: '#F9A825',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF8F2;
+      color: #2C2C2C;
+      font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .gentle-transition {
+      transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .tap-card:active {
+      transform: scale(0.97);
+    }
+
+    .card-selected-blue {
+      border-width: 4px !important;
+      border-color: #1976D2 !important;
+      background-color: #E3F2FD !important;
+      box-shadow: 0 4px 12px rgba(25, 118, 210, 0.2);
+    }
+
+    .card-selected-green {
+      border-width: 4px !important;
+      border-color: #2E7D32 !important;
+      background-color: #E8F5E9 !important;
+      box-shadow: 0 4px 12px rgba(46, 125, 50, 0.2);
+    }
+
+    @keyframes gentlePop {
+      0% { transform: scale(0.85); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-gentle-pop {
+      animation: gentlePop 0.35s ease-out forwards;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =================================================================
+       画面A：児童選択ホーム画面（「だれが つかう？」）
+       ================================================================= -->
+  <div id="screen-home" class="min-h-screen flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-stone-200 px-4 py-3 shadow-sm">
+      <div class="max-w-4xl mx-auto flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2.5">
+          <span class="text-3xl" aria-hidden="true">🏫</span>
+          <div>
+            <h1 class="text-xl sm:text-2xl font-black text-ink leading-tight">おいたよメモ</h1>
+            <div class="flex items-center gap-2 text-xs font-bold text-subink">
+              <span>クラス・みんなのおいたよメモ</span>
+              <span class="save-status-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-udgreen-light text-udgreen-dark">✓ ほぞんずみ</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- よみあげON/OFF -->
+          <button type="button" onclick="toggleTTS()" class="tts-toggle-btn gentle-transition min-h-[48px] px-3 py-2 rounded-2xl border-2 border-stone-300 bg-stone-100 text-ink font-bold text-sm flex items-center gap-1.5">
+            <span class="tts-icon text-lg" aria-hidden="true">🔇</span>
+            <span class="tts-label hidden sm:inline">よみあげ：オフ</span>
+          </button>
+          <!-- せんせい画面への入口 -->
+          <button type="button" onclick="openTeacherLockModal()" class="gentle-transition min-h-[48px] px-4 py-2 rounded-2xl border-2 border-udblue bg-udblue-light text-udblue-dark font-black text-sm sm:text-base flex items-center gap-1.5 hover:bg-udblue hover:text-white shadow-sm">
+            <span class="text-xl" aria-hidden="true">👩‍🏫</span>
+            <span>せんせい</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-4xl mx-auto px-4 py-6 space-y-6">
+      <div class="text-center space-y-2">
+        <h2 class="text-2xl sm:text-3xl font-black text-ink">だれが つかう？</h2>
+        <p class="text-base font-bold text-subink">じぶんの なまえを タップ してね</p>
+      </div>
+
+      <!-- 児童カードグリッド -->
+      <div id="home-students-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-5">
+        <!-- JSで動的生成 -->
+      </div>
+
+      <!-- 児童が0人の場合 -->
+      <div id="home-empty-students" class="hidden bg-white rounded-3xl p-8 border-2 border-stone-200 text-center space-y-4">
+        <div class="text-5xl" aria-hidden="true">🏫</div>
+        <p class="text-xl font-black text-ink">まだ だれも とうろく されていないよ</p>
+        <p class="text-base text-subink">みぎうえの「👩‍🏫 せんせい」から じどうを ついか してね。</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- =================================================================
+       画面B：児童の個人画面（「〇〇 の おいたよメモ」）
+       ================================================================= -->
+  <div id="screen-student" class="hidden min-h-screen flex flex-col pb-24">
+    <header id="student-header" class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-4 border-udblue px-3 sm:px-4 py-2.5 shadow-sm">
+      <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+        <!-- 児童アバター＆なまえ -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="student-header-avatar" class="w-12 h-12 rounded-2xl bg-udblue-light border-2 border-udblue flex items-center justify-center text-3xl shrink-0">🦁</div>
+          <div class="min-w-0">
+            <h1 id="student-header-name" class="text-lg sm:text-xl font-black text-ink truncate">たろう の メモ</h1>
+            <span class="save-status-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-udgreen-light text-udgreen-dark text-xs font-bold">✓ ほぞんずみ</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- よみあげON/OFF -->
+          <button type="button" onclick="toggleTTS()" class="tts-toggle-btn gentle-transition min-h-[48px] px-3 py-2 rounded-2xl border-2 border-stone-300 bg-stone-100 text-ink font-bold text-xs sm:text-sm flex items-center gap-1">
+            <span class="tts-icon text-lg" aria-hidden="true">🔇</span>
+            <span class="tts-label hidden sm:inline">よみあげ：オフ</span>
+          </button>
+          <!-- ひとをかえる（ホームへ戻る） -->
+          <button type="button" onclick="goHome()" class="gentle-transition min-h-[48px] px-3 sm:px-4 py-2 rounded-2xl border-2 border-stone-300 bg-warmgray text-ink font-black text-xs sm:text-sm flex items-center gap-1 hover:bg-stone-200">
+            <span aria-hidden="true">👥</span>
+            <span>ひとを かえる</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-3xl mx-auto px-4 pt-5 pb-8">
+
+      <!-- タブ1：📝 おいたよ！（3ステップ記録） -->
+      <section id="student-tab-record" class="space-y-6">
+        <!-- ステップインジケーター -->
+        <div class="bg-white rounded-3xl p-4 border-2 border-stone-200 shadow-sm">
+          <div class="flex items-center justify-between max-w-md mx-auto">
+            <div class="flex flex-col items-center gap-1 flex-1">
+              <div id="step-dot-1" class="w-10 h-10 rounded-full flex items-center justify-center font-black text-lg border-2 bg-udblue text-white border-udblue">1</div>
+              <span id="step-text-1" class="text-xs sm:text-sm font-bold text-udblue">なにを？</span>
+            </div>
+            <div class="h-1 flex-1 bg-stone-200 rounded-full mx-1"></div>
+            <div class="flex flex-col items-center gap-1 flex-1">
+              <div id="step-dot-2" class="w-10 h-10 rounded-full flex items-center justify-center font-black text-lg border-2 bg-stone-100 text-subink border-stone-300">2</div>
+              <span id="step-text-2" class="text-xs sm:text-sm font-bold text-subink">どこに？</span>
+            </div>
+            <div class="h-1 flex-1 bg-stone-200 rounded-full mx-1"></div>
+            <div class="flex flex-col items-center gap-1 flex-1">
+              <div id="step-dot-3" class="w-10 h-10 rounded-full flex items-center justify-center font-black text-lg border-2 bg-stone-100 text-subink border-stone-300">3</div>
+              <span id="step-text-3" class="text-xs sm:text-sm font-bold text-subink">かくにん</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ステップ1：なにを おいた？ -->
+        <div id="record-step-1" class="space-y-5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-2xl font-black text-ink flex items-center gap-2">
+              <span class="bg-udblue text-white w-9 h-9 rounded-xl inline-flex items-center justify-center text-lg">1</span>
+              なにを おいた？
+            </h2>
+            <button type="button" onclick="speakText('ステップ1。なにを おいたか えらんでね', true)" class="min-h-[48px] px-4 rounded-2xl bg-udblue-light text-udblue-dark font-bold text-sm flex items-center gap-1">
+              <span aria-hidden="true">🔊</span> きく
+            </button>
+          </div>
+
+          <div id="item-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-3"></div>
+
+          <!-- じぶんで かく -->
+          <div class="bg-white rounded-3xl p-4 border-2 border-stone-200 space-y-2">
+            <label for="custom-item-input" class="block text-base font-bold text-ink">✏️ じぶんで かく（そのほか）</label>
+            <input id="custom-item-input" type="text" placeholder="れい：リコーダー、なわとび" class="w-full min-h-[52px] px-4 py-3 text-lg rounded-2xl border-2 border-stone-300 focus:border-udblue focus:outline-none bg-cream">
+          </div>
+
+          <button id="to-step-2-btn" type="button" disabled class="gentle-transition w-full min-h-[60px] rounded-3xl bg-udblue text-white font-black text-xl shadow-md hover:bg-udblue-dark disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+            <span>つぎへ（どこに おいた？）</span>
+            <span aria-hidden="true">➔</span>
+          </button>
+        </div>
+
+        <!-- ステップ2：どこに おいた？ -->
+        <div id="record-step-2" class="hidden space-y-5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-2xl font-black text-ink flex items-center gap-2">
+              <span class="bg-udgreen text-white w-9 h-9 rounded-xl inline-flex items-center justify-center text-lg">2</span>
+              どこに おいた？
+            </h2>
+            <button type="button" onclick="speakText('ステップ2。どこに おいたか えらんでね', true)" class="min-h-[48px] px-4 rounded-2xl bg-udgreen-light text-udgreen-dark font-bold text-sm flex items-center gap-1">
+              <span aria-hidden="true">🔊</span> きく
+            </button>
+          </div>
+
+          <div class="bg-udblue-light border-2 border-udblue/30 rounded-2xl px-4 py-2.5 inline-flex items-center gap-2">
+            <span class="text-sm font-bold text-udblue-dark">えらんだもの：</span>
+            <span id="selected-item-badge" class="text-lg font-black text-ink"></span>
+          </div>
+
+          <div id="place-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+
+          <div class="bg-white rounded-3xl p-4 border-2 border-stone-200 space-y-2">
+            <label for="custom-place-input" class="block text-base font-bold text-ink">✏️ じぶんで かく（そのほか）</label>
+            <input id="custom-place-input" type="text" placeholder="れい：おんがくしつ、まどのよこ" class="w-full min-h-[52px] px-4 py-3 text-lg rounded-2xl border-2 border-stone-300 focus:border-udgreen focus:outline-none bg-cream">
+          </div>
+
+          <div class="flex gap-3 pt-2">
+            <button id="back-to-step-1-btn" type="button" class="gentle-transition min-h-[60px] px-6 rounded-3xl bg-stone-200 text-ink font-black text-lg hover:bg-stone-300">← もどる</button>
+            <button id="to-step-3-btn" type="button" disabled class="gentle-transition flex-1 min-h-[60px] rounded-3xl bg-udgreen text-white font-black text-xl shadow-md hover:bg-udgreen-dark disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+              <span>かくにんする</span>
+              <span aria-hidden="true">➔</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ステップ3：かくにん＆しゃしん添付 -->
+        <div id="record-step-3" class="hidden space-y-5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-2xl font-black text-ink flex items-center gap-2">
+              <span class="bg-udorange text-white w-9 h-9 rounded-xl inline-flex items-center justify-center text-lg">3</span>
+              これで いいかな？
+            </h2>
+            <button type="button" id="speak-confirm-btn" class="min-h-[48px] px-4 rounded-2xl bg-udorange-light text-udorange-dark font-bold text-sm flex items-center gap-1">
+              <span aria-hidden="true">🔊</span> きく
+            </button>
+          </div>
+
+          <div class="bg-white rounded-3xl p-6 border-4 border-udorange/40 shadow-md text-center space-y-4">
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <div class="bg-udblue-light rounded-3xl p-4 min-w-[140px] border-2 border-udblue/30">
+                <div id="confirm-item-icon" class="text-5xl mb-1">🎒</div>
+                <div id="confirm-item-name" class="text-xl font-black text-ink">れんらくぶくろ</div>
+              </div>
+              <div class="text-3xl font-black text-subink rotate-90 sm:rotate-0" aria-hidden="true">➔</div>
+              <div class="bg-udgreen-light rounded-3xl p-4 min-w-[140px] border-2 border-udgreen/30">
+                <div id="confirm-place-icon" class="text-5xl mb-1">📥</div>
+                <div id="confirm-place-name" class="text-xl font-black text-ink">ていしゅつボックス</div>
+              </div>
+            </div>
+            <p id="confirm-sentence" class="text-xl sm:text-2xl font-black text-ink leading-relaxed"></p>
+          </div>
+
+          <!-- 任意の写真添付 -->
+          <div class="bg-white rounded-3xl p-4 border-2 border-stone-200 space-y-3">
+            <div class="text-base font-bold text-ink">📷 しゃしんを とる・えらぶ（なくてもOK）</div>
+            <div class="flex flex-wrap items-center gap-3">
+              <label for="photo-input" class="gentle-transition cursor-pointer min-h-[52px] px-5 py-3 rounded-2xl bg-warmgray border-2 border-stone-300 text-ink font-bold text-base inline-flex items-center gap-2 hover:bg-stone-200">
+                <span class="text-xl" aria-hidden="true">📸</span>
+                <span>しゃしんを とる・えらぶ</span>
+              </label>
+              <input id="photo-input" type="file" accept="image/*" capture="environment" class="hidden">
+              <button id="photo-clear-btn" type="button" class="hidden min-h-[48px] px-4 py-2 rounded-2xl bg-stone-200 text-ink font-bold text-sm">しゃしんを けす</button>
+            </div>
+            <div id="photo-preview-container" class="hidden mt-2">
+              <img id="photo-preview" src="" alt="えらんだしゃしん" class="max-h-52 rounded-2xl border-2 border-stone-300 object-cover">
+            </div>
+          </div>
+
+          <div class="flex gap-3 pt-2">
+            <button id="back-to-step-2-btn" type="button" class="gentle-transition min-h-[64px] px-6 rounded-3xl bg-stone-200 text-ink font-black text-lg hover:bg-stone-300">← なおす</button>
+            <button id="save-record-btn" type="button" class="gentle-transition flex-1 min-h-[64px] rounded-3xl bg-udorange text-white font-black text-xl sm:text-2xl shadow-lg hover:bg-udorange-dark flex items-center justify-center gap-2">
+              <span aria-hidden="true">⭐</span>
+              <span>これで きろくする！</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 完了メッセージ -->
+        <div id="record-complete" class="hidden bg-white rounded-3xl p-8 border-4 border-udyellow shadow-md text-center space-y-6 animate-gentle-pop">
+          <div id="complete-emoji" class="text-7xl" aria-hidden="true">🌟</div>
+          <div class="space-y-2">
+            <h2 id="praise-title" class="text-2xl sm:text-3xl font-black text-ink">きろく できたね！すごい！</h2>
+            <p id="praise-sub" class="text-lg font-bold text-subink">できたスタンプ（ほし）が 1つ ふえたよ！</p>
+          </div>
+          <div class="inline-block bg-udyellow-light border-2 border-udyellow rounded-2xl px-6 py-3">
+            <span class="text-lg font-black text-ink">いまの スタンプ：</span>
+            <span id="complete-stamp-count" class="text-2xl font-black text-udorange">1</span>
+            <span class="text-lg font-black text-ink">こ</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+            <button id="record-another-btn" type="button" class="gentle-transition min-h-[56px] px-6 rounded-2xl bg-udblue text-white font-black text-lg hover:bg-udblue-dark">もうひとつ きろくする</button>
+            <button id="go-to-list-btn" type="button" class="gentle-transition min-h-[56px] px-6 rounded-2xl bg-udgreen text-white font-black text-lg hover:bg-udgreen-dark">いま あるもの を みる</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- タブ2：🎒 いま あるもの（一覧） -->
+      <section id="student-tab-list" class="hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-2xl font-black text-ink flex items-center gap-2">
+            <span aria-hidden="true">🎒</span> いま あるもの
+          </h2>
+          <span id="student-records-count" class="bg-udblue-light text-udblue-dark font-black px-4 py-1.5 rounded-full text-base">0こ</span>
+        </div>
+
+        <!-- 検索バー -->
+        <div class="relative">
+          <input id="student-search-input" type="text" placeholder="もの や ばしょ で さがす..." class="w-full min-h-[52px] pl-12 pr-12 py-3 text-lg rounded-2xl border-2 border-stone-300 bg-white focus:border-udblue focus:outline-none">
+          <span class="absolute left-4 top-1/2 -translate-y-1/2 text-2xl" aria-hidden="true">🔎</span>
+          <button id="student-search-clear" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-stone-200 text-ink font-bold flex items-center justify-center" aria-label="けんさくをクリア">✕</button>
+        </div>
+
+        <!-- 場所フィルタ -->
+        <div id="student-place-filters" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+        <!-- 記録カード一覧 -->
+        <div id="student-records-list" class="space-y-4"></div>
+
+        <!-- 0件メッセージ -->
+        <div id="student-empty-records" class="hidden bg-white rounded-3xl p-8 border-2 border-stone-200 text-center space-y-4">
+          <div class="text-5xl" aria-hidden="true">🍀</div>
+          <p class="text-xl font-black text-ink">いま きろく している ものは ないよ</p>
+          <button type="button" onclick="switchStudentTab('record')" class="gentle-transition min-h-[54px] px-6 rounded-2xl bg-udblue text-white font-black text-lg">📝 おいたよ！へ いく</button>
+        </div>
+      </section>
+
+      <!-- タブ3：⭐ スタンプ（スタンプ帳） -->
+      <section id="student-tab-stamp" class="hidden space-y-6">
+        <div class="bg-white rounded-3xl p-6 border-2 border-udyellow shadow-sm space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h2 class="text-2xl font-black text-ink flex items-center gap-2">
+              <span aria-hidden="true">⭐</span> がんばり スタンプちょう
+            </h2>
+            <div class="bg-udyellow-light border-2 border-udyellow px-4 py-1.5 rounded-full font-black text-ink">
+              ぜんぶで <span id="student-total-stamps" class="text-2xl text-udorange">0</span> こ
+            </div>
+          </div>
+          <p class="text-base text-subink font-bold">きろくする たびに ほしが 1つ ふえるよ！ 10こ あつめよう！</p>
+
+          <!-- 10マスのスタンプカード -->
+          <div id="student-stamp-grid" class="grid grid-cols-5 gap-3 bg-cream p-4 rounded-2xl border-2 border-stone-200"></div>
+
+          <!-- ページ切り替え -->
+          <div class="flex items-center justify-between pt-2">
+            <button id="stamp-prev-page" type="button" class="min-h-[48px] px-4 rounded-2xl bg-stone-200 text-ink font-bold disabled:opacity-40">← まえ</button>
+            <span id="student-stamp-page-info" class="text-base font-black text-subink">1まいめ</span>
+            <button id="stamp-next-page" type="button" class="min-h-[48px] px-4 rounded-2xl bg-stone-200 text-ink font-bold disabled:opacity-40">つぎ →</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 児童画面下部ナビゲーション（大きな3タブ） -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white border-t-2 border-stone-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+      <div class="max-w-3xl mx-auto grid grid-cols-3 h-20">
+        <button id="stab-btn-record" type="button" onclick="switchStudentTab('record')" class="gentle-transition flex flex-col items-center justify-center gap-1 font-black text-udblue bg-udblue-light/60 border-t-4 border-udblue">
+          <span class="text-2xl" aria-hidden="true">📝</span>
+          <span class="text-xs sm:text-sm">おいたよ！</span>
+        </button>
+        <button id="stab-btn-list" type="button" onclick="switchStudentTab('list')" class="gentle-transition flex flex-col items-center justify-center gap-1 font-bold text-subink border-t-4 border-transparent hover:bg-stone-50">
+          <span class="text-2xl" aria-hidden="true">🎒</span>
+          <span class="text-xs sm:text-sm">いま あるもの</span>
+        </button>
+        <button id="stab-btn-stamp" type="button" onclick="switchStudentTab('stamp')" class="gentle-transition flex flex-col items-center justify-center gap-1 font-bold text-subink border-t-4 border-transparent hover:bg-stone-50">
+          <span class="text-2xl" aria-hidden="true">⭐</span>
+          <span class="text-xs sm:text-sm">スタンプ</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- =================================================================
+       画面C：先生用の管理画面（保護者・教員モード）
+       ================================================================= -->
+  <div id="screen-teacher" class="hidden min-h-screen flex flex-col pb-12">
+    <header class="sticky top-0 z-30 bg-ink text-white px-4 py-3 shadow-md">
+      <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl" aria-hidden="true">👩‍🏫</span>
+          <div>
+            <h1 class="text-lg sm:text-xl font-black leading-tight">せんせい かんりがめん</h1>
+            <span class="save-status-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 text-xs font-bold">✓ ほぞんずみ</span>
+          </div>
+        </div>
+        <button type="button" onclick="goHome()" class="gentle-transition min-h-[48px] px-4 py-2 rounded-2xl bg-white text-ink font-black text-sm hover:bg-stone-200 flex items-center gap-1.5">
+          <span>🏠 じどうせんたくへ もどる</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 先生用4タブバー -->
+    <div class="bg-white border-b-2 border-stone-200 sticky top-[68px] z-20">
+      <div class="max-w-5xl mx-auto grid grid-cols-4 text-center">
+        <button id="ttab-btn-dashboard" type="button" onclick="switchTeacherTab('dashboard')" class="min-h-[54px] px-1 py-2 font-black text-xs sm:text-sm border-b-4 border-udblue text-udblue bg-udblue-light/40">📊 クラスいちらん</button>
+        <button id="ttab-btn-students" type="button" onclick="switchTeacherTab('students')" class="min-h-[54px] px-1 py-2 font-bold text-xs sm:text-sm border-b-4 border-transparent text-subink">👧 じどうかんり</button>
+        <button id="ttab-btn-presets" type="button" onclick="switchTeacherTab('presets')" class="min-h-[54px] px-1 py-2 font-bold text-xs sm:text-sm border-b-4 border-transparent text-subink">🏫 もちもの・ばしょ</button>
+        <button id="ttab-btn-data" type="button" onclick="switchTeacherTab('data')" class="min-h-[54px] px-1 py-2 font-bold text-xs sm:text-sm border-b-4 border-transparent text-subink">💾 データ・せってい</button>
+      </div>
+    </div>
+
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 pt-6 space-y-6">
+
+      <!-- 先生タブ1：📊 クラスいちらん（全体ダッシュボード） -->
+      <section id="teacher-tab-dashboard" class="space-y-6">
+        <!-- 児童サマリー -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h2 class="text-xl font-black text-ink">👧 児童ごとの状況サマリー</h2>
+            <button type="button" onclick="openProxyRecordModal()" class="gentle-transition min-h-[48px] px-4 py-2 rounded-2xl bg-udorange text-white font-black text-sm shadow-sm hover:bg-udorange-dark">
+              ＋ 代理できろくを追加
+            </button>
+          </div>
+          <div id="teacher-summary-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- 全児童の「いま あるもの」横断検索・絞り込み -->
+        <div class="bg-white rounded-3xl p-5 border-2 border-stone-200 shadow-sm space-y-4">
+          <h2 class="text-xl font-black text-ink">🎒 全児童の「いま あるもの」一覧</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input id="teacher-search-input" type="text" placeholder="持ち物・場所で検索..." class="min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-cream text-base">
+            <select id="teacher-filter-student" class="min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-cream text-base font-bold"></select>
+            <select id="teacher-filter-place" class="min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-cream text-base font-bold"></select>
+          </div>
+          <div id="teacher-records-list" class="space-y-3 pt-2"></div>
+        </div>
+      </section>
+
+      <!-- 先生タブ2：👧 じどうかんり -->
+      <section id="teacher-tab-students" class="hidden space-y-6">
+        <div class="bg-white rounded-3xl p-5 border-2 border-stone-200 shadow-sm space-y-4">
+          <h2 class="text-xl font-black text-ink">➕ 児童を新規追加</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <input id="new-student-name" type="text" placeholder="なまえ（例：ゆうと）" class="sm:col-span-2 min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-cream text-base">
+            <select id="new-student-avatar" class="min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream text-xl"></select>
+            <select id="new-student-color" class="min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream text-base font-bold"></select>
+          </div>
+          <button type="button" onclick="addNewStudent()" class="gentle-transition min-h-[48px] px-6 rounded-2xl bg-udblue text-white font-black text-base hover:bg-udblue-dark">
+            ＋ この児童を追加する
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <h2 class="text-xl font-black text-ink">📋 登録済みの児童（編集・削除・履歴復元）</h2>
+          <div id="teacher-students-manage-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- 先生タブ3：🏫 もちもの・ばしょ -->
+      <section id="teacher-tab-presets" class="hidden space-y-6">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h2 class="text-xl font-black text-ink">🏫 共通プリセットの編集</h2>
+          <button type="button" onclick="confirmResetPresets()" class="min-h-[48px] px-4 rounded-2xl bg-stone-200 text-ink font-bold text-sm hover:bg-stone-300">
+            🔄 初期状態にもどす
+          </button>
+        </div>
+
+        <!-- もちもの -->
+        <div class="bg-white rounded-3xl p-5 border-2 border-stone-200 shadow-sm space-y-4">
+          <h3 class="text-lg font-black text-udblue">🎒 もちもの一覧</h3>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <select id="preset-item-icon" class="min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream text-2xl">
+              <option value="📦">📦</option><option value="📁">📁</option><option value="🧰">🧰</option>
+              <option value="👕">👕</option><option value="👟">👟</option><option value="📱">📱</option>
+              <option value="🥤">🥤</option><option value="✏️">✏️</option><option value="📄">📄</option>
+              <option value="🧢">🧢</option><option value="🧤">🧤</option><option value="🎵">🎵</option>
+              <option value="🎨">🎨</option><option value="☂️">☂️</option><option value="🍱">🍱</option>
+            </select>
+            <input id="preset-item-name" type="text" placeholder="もちものの名前（ひらがな推奨）" class="flex-1 min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-cream">
+            <button type="button" onclick="addPresetItem()" class="min-h-[48px] px-5 rounded-2xl bg-udblue text-white font-black">＋ ついか</button>
+          </div>
+          <div id="teacher-items-list" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- ばしょ -->
+        <div class="bg-white rounded-3xl p-5 border-2 border-stone-200 shadow-sm space-y-4">
+          <h3 class="text-lg font-black text-udgreen">📍 ばしょ一覧</h3>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <select id="preset-place-icon" class="min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream text-2xl">
+              <option value="📍">📍</option><option value="🪑">🪑</option><option value="🗄️">🗄️</option>
+              <option value="📥">📥</option><option value="👞">👞</option><option value="🪝">🪝</option>
+              <option value="🎒">🎒</option><option value="👩‍🏫">👩‍🏫</option><option value="🏀">🏀</option>
+              <option value="📚">📚</option><option value="🎵">🎵</option><option value="🚰">🚰</option>
+            </select>
+            <input id="preset-place-name" type="text" placeholder="ばしょの名前（ひらがな推奨）" class="flex-1 min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-cream">
+            <button type="button" onclick="addPresetPlace()" class="min-h-[48px] px-5 rounded-2xl bg-udgreen text-white font-black">＋ ついか</button>
+          </div>
+          <div id="teacher-places-list" class="flex flex-wrap gap-2"></div>
+        </div>
+      </section>
+
+      <!-- 先生タブ4：💾 データ・せってい -->
+      <section id="teacher-tab-data" class="hidden space-y-6">
+        <!-- 🔐 先生画面のパスワード設定 -->
+        <div class="bg-white rounded-3xl p-5 border-2 border-udblue/40 shadow-sm space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h2 class="text-xl font-black text-ink">🔐 先生画面のパスワード設定</h2>
+            <span id="pw-mode-badge" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-udblue-light text-udblue-dark text-xs sm:text-sm font-black">
+              🔢 かけ算クイズ（初期設定）
+            </span>
+          </div>
+          <p class="text-sm font-bold text-subink">
+            先生画面を開くときのロックを、じぶんだけのパスワードに変更できます（数字・英字・ひらがなOK、4文字以上推奨）。
+          </p>
+
+          <div class="space-y-3 bg-cream p-4 rounded-2xl border border-stone-200">
+            <div>
+              <label for="pw-new-input" class="block text-sm font-bold text-ink mb-1">新しいパスワード</label>
+              <div class="relative">
+                <input id="pw-new-input" type="password" placeholder="4文字以上で入力（例：1234、せんせい）" class="w-full min-h-[48px] pl-4 pr-12 rounded-2xl border-2 border-stone-300 bg-white text-base font-bold focus:border-udblue focus:outline-none">
+                <button type="button" onclick="togglePasswordVisibility('pw-new-input', this)" class="absolute right-2 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] rounded-xl text-xl flex items-center justify-center hover:bg-stone-100" aria-label="パスワードを表示">👁️</button>
+              </div>
+            </div>
+            <div>
+              <label for="pw-confirm-input" class="block text-sm font-bold text-ink mb-1">かくにん用（もう一度入力）</label>
+              <input id="pw-confirm-input" type="password" placeholder="同じパスワードをもう一度入力" class="w-full min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-white text-base font-bold focus:border-udblue focus:outline-none">
+            </div>
+            <div>
+              <label for="pw-hint-input" class="block text-sm font-bold text-ink mb-1">ヒント（任意：忘れたとき用）</label>
+              <input id="pw-hint-input" type="text" placeholder="例：クラスのばんごう＋たんじょうび" class="w-full min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-white text-base focus:border-udblue focus:outline-none">
+            </div>
+
+            <p id="pw-form-error" class="hidden text-sm font-black text-udorange-dark bg-udorange-light border-2 border-udorange/40 rounded-xl px-3 py-2"></p>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button id="pw-save-btn" type="button" onclick="saveTeacherPassword()" class="gentle-transition min-h-[48px] px-5 py-2.5 rounded-2xl bg-udblue text-white font-black text-sm sm:text-base hover:bg-udblue-dark">
+                このパスワードで設定する
+              </button>
+              <button id="pw-reset-quiz-btn" type="button" onclick="confirmResetPasswordToQuiz()" class="hidden gentle-transition min-h-[48px] px-4 py-2.5 rounded-2xl bg-stone-200 text-ink font-black text-sm hover:bg-stone-300">
+                🔢 かけ算クイズに戻す
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-5 border-2 border-stone-200 shadow-sm space-y-3">
+          <h2 class="text-xl font-black text-ink">📡 データ保存状態</h2>
+          <p id="storage-detail-text" class="text-base font-bold text-subink">確認中...</p>
+        </div>
+  <!-- 1. せんせいモード ロック解除モーダル -->
+  <div id="modal-teacher-lock" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 w-full max-w-sm border-4 border-udblue shadow-xl space-y-4">
+      <h3 class="text-xl font-black text-ink text-center">👩‍🏫 せんせい かくにん</h3>
+
+      <!-- A. かけ算クイズモード（初期設定） -->
+      <div id="lock-quiz-mode" class="space-y-3">
+        <p class="text-sm font-bold text-subink text-center">こたえを いれて ロックを かいじょ してください</p>
+        <div id="lock-quiz-question" class="text-3xl font-black text-center text-udblue py-2">7 × 8 = ?</div>
+        <input id="lock-quiz-answer" type="number" inputmode="numeric" placeholder="こたえ" class="w-full min-h-[52px] px-4 text-center text-2xl font-black rounded-2xl border-2 border-stone-300 bg-cream focus:border-udblue focus:outline-none">
+        <p class="text-xs font-bold text-subink text-center leading-relaxed">
+          ※先生画面の「データ・せってい」から、じぶんのパスワードに変更できます
+        </p>
+      </div>
+
+      <!-- B. カスタムパスワードモード -->
+      <div id="lock-password-mode" class="hidden space-y-3">
+        <p class="text-sm font-bold text-subink text-center">パスワードを いれてください</p>
+        <div class="relative">
+          <input id="lock-password-input" type="password" placeholder="パスワード" class="w-full min-h-[56px] pl-4 pr-12 text-center text-xl font-black rounded-2xl border-2 border-stone-300 bg-cream focus:border-udblue focus:outline-none">
+          <button type="button" onclick="togglePasswordVisibility('lock-password-input', this)" class="absolute right-2 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl text-xl flex items-center justify-center hover:bg-stone-200/60" aria-label="パスワードを表示">👁️</button>
+        </div>
+
+        <!-- ヒント表示 -->
+        <div id="lock-hint-wrapper" class="hidden text-center space-y-1.5">
+          <button type="button" onclick="toggleLockHint()" class="min-h-[40px] px-3 py-1 rounded-xl bg-udyellow-light border border-udyellow text-ink font-bold text-xs">
+            💡 ヒントをみる
+          </button>
+          <p id="lock-hint-text" class="hidden text-sm font-bold text-ink bg-cream border border-stone-200 rounded-xl px-3 py-2"></p>
+        </div>
+      </div>
+
+      <!-- エラーメッセージ -->
+      <p id="lock-quiz-error" class="hidden text-sm font-black text-udorange-dark bg-udorange-light border-2 border-udorange rounded-xl px-3 py-2 text-center">
+        こたえが ちがいます。もういちど ためしてください。
+      </p>
+
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="closeModal('modal-teacher-lock')" class="flex-1 min-h-[48px] rounded-2xl bg-stone-200 text-ink font-black">キャンセル</button>
+        <button type="button" onclick="verifyTeacherLock()" class="flex-1 min-h-[48px] rounded-2xl bg-udblue text-white font-black">ひらく</button>
+      </div>
+
+      <!-- 救済措置：パスワードを忘れた場合（3秒長押しリセット） -->
+      <details id="lock-forgot-details" class="hidden pt-2 border-t border-stone-200 text-xs text-subink">
+        <summary class="cursor-pointer font-bold text-center py-1 select-none">パスワードを忘れた場合</summary>
+        <div class="mt-2 space-y-2 bg-cream p-3 rounded-2xl border border-stone-200">
+          <p class="font-bold text-ink leading-relaxed">
+            下のボタンを<strong>3秒間ながおし</strong>すると、ロックを初期設定（かけ算クイズ）に戻せます。
+          </p>
+          <button id="lock-longpress-reset-btn" type="button" class="relative overflow-hidden w-full min-h-[48px] px-3 py-2 rounded-xl bg-stone-200 border-2 border-stone-300 text-ink font-black text-xs select-none touch-none">
+            <span id="lock-longpress-bar" class="absolute left-0 top-0 bottom-0 bg-udorange/30 w-0 pointer-events-none"></span>
+            <span class="relative z-10">🔄 パスワードを初期設定に戻す（3秒ながおし）</span>
+          </button>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- 2. 写真拡大モーダル -->
+  <div id="modal-photo" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onclick="closeModal('modal-photo')">
+    <div class="relative max-w-2xl w-full flex flex-col items-center gap-3" onclick="event.stopPropagation()">
+      <img id="modal-photo-img" src="" alt="拡大写真" class="max-h-[75vh] w-auto rounded-2xl border-4 border-white shadow-2xl object-contain bg-black">
+      <button type="button" onclick="closeModal('modal-photo')" class="min-h-[48px] px-8 rounded-2xl bg-white text-ink font-black text-lg shadow-lg">✕ とじる</button>
+    </div>
+  </div>
+
+  <!-- 3. 先生用：代理記録追加モーダル -->
+  <div id="modal-proxy-record" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 w-full max-w-md border-4 border-udorange shadow-xl space-y-4">
+      <h3 class="text-xl font-black text-ink">＋ 代理できろくを追加</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-sm font-bold text-subink mb-1">児童</label>
+          <select id="proxy-student" class="w-full min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream font-bold"></select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-subink mb-1">もちもの</label>
+          <select id="proxy-item" class="w-full min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream font-bold"></select>
+          <input id="proxy-item-custom" type="text" placeholder="または自由入力" class="mt-2 w-full min-h-[44px] px-3 rounded-xl border-2 border-stone-200 bg-cream text-sm">
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-subink mb-1">ばしょ</label>
+          <select id="proxy-place" class="w-full min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream font-bold"></select>
+          <input id="proxy-place-custom" type="text" placeholder="または自由入力" class="mt-2 w-full min-h-[44px] px-3 rounded-xl border-2 border-stone-200 bg-cream text-sm">
+        </div>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="closeModal('modal-proxy-record')" class="flex-1 min-h-[48px] rounded-2xl bg-stone-200 text-ink font-black">キャンセル</button>
+        <button type="button" onclick="saveProxyRecord()" class="flex-1 min-h-[48px] rounded-2xl bg-udorange text-white font-black">きろくする</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 先生用：児童編集モーダル -->
+  <div id="modal-edit-student" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 w-full max-w-md border-4 border-udblue shadow-xl space-y-4">
+      <h3 class="text-xl font-black text-ink">✏️ 児童の編集</h3>
+      <input type="hidden" id="edit-student-id">
+      <div class="space-y-3">
+        <div>
+          <label class="block text-sm font-bold text-subink mb-1">なまえ</label>
+          <input id="edit-student-name" type="text" class="w-full min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-cream font-bold">
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-subink mb-1">アバター</label>
+          <select id="edit-student-avatar" class="w-full min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream text-xl"></select>
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-subink mb-1">テーマカラー</label>
+          <select id="edit-student-color" class="w-full min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream font-bold"></select>
+        </div>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="closeModal('modal-edit-student')" class="flex-1 min-h-[48px] rounded-2xl bg-stone-200 text-ink font-black">キャンセル</button>
+        <button type="button" onclick="saveEditedStudent()" class="flex-1 min-h-[48px] rounded-2xl bg-udblue text-white font-black">ほぞん</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 先生用：とったよ履歴（復元）モーダル -->
+  <div id="modal-history" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 w-full max-w-lg max-h-[85vh] flex flex-col border-4 border-udgreen shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-history-title" class="text-xl font-black text-ink">📜 とったよ履歴</h3>
+        <button type="button" onclick="closeModal('modal-history')" class="w-10 h-10 rounded-full bg-stone-200 font-black">✕</button>
+      </div>
+      <div id="modal-history-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- 6. 汎用確認モーダル（confirm()代替） -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 w-full max-w-sm border-4 border-udorange shadow-xl space-y-4">
+      <h3 id="confirm-modal-title" class="text-xl font-black text-ink">かくにん</h3>
+      <p id="confirm-modal-msg" class="text-base font-bold text-subink"></p>
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="closeModal('modal-confirm')" class="flex-1 min-h-[48px] rounded-2xl bg-stone-200 text-ink font-black">やめる</button>
+        <button id="confirm-modal-ok" type="button" class="flex-1 min-h-[48px] rounded-2xl bg-udorange text-white font-black">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知（8秒間「もどす」対応） -->
+  <div id="toast-container" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md">
+    <div class="bg-ink text-white px-5 py-4 rounded-2xl shadow-xl flex items-center justify-between gap-3">
+      <span id="toast-message" class="font-bold text-base"></span>
+      <button id="toast-undo-btn" type="button" class="hidden min-h-[44px] px-4 py-1.5 rounded-xl bg-udyellow text-ink font-black text-base shrink-0">もどす</button>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       JavaScript（IndexedDB + Firebase Firestore ハイブリッド保存＆アプリロジック）
+       ================================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, collection, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==========================================
+    // 1. 定数・プリセット・テーマカラー定義
+    // ==========================================
+    const AVATAR_OPTIONS = ['🦁','🐰','🐼','🐶','🐱','🐻','🐸','🐧','🦊','🐨','🦖','🚀','🌻','🍓'];
+    const COLOR_THEMES = {
+      blue:   { label: 'あお',     border: '#1976D2', bg: '#E3F2FD', text: '#0D47A1' },
+      green:  { label: 'みどり',   border: '#2E7D32', bg: '#E8F5E9', text: '#1B5E20' },
+      orange: { label: 'オレンジ', border: '#E65100', bg: '#FFF3E0', text: '#BF360C' },
+      purple: { label: 'むらさき', border: '#6A1B9A', bg: '#F3E5F5', text: '#4A148C' },
+      teal:   { label: 'みずいろ', border: '#00796B', bg: '#E0F2F1', text: '#004D40' }
+    };
+
+    const DEFAULT_ITEMS = [
+      { id: 'item-1',  name: 'れんらくぶくろ', icon: '📁' },
+      { id: 'item-2',  name: 'おどうぐばこ',   icon: '🧰' },
+      { id: 'item-3',  name: 'たいいくぎ',     icon: '👕' },
+      { id: 'item-4',  name: 'うわばき',       icon: '👟' },
+      { id: 'item-5',  name: 'タブレット',     icon: '📱' },
+      { id: 'item-6',  name: 'すいとう',       icon: '🥤' },
+      { id: 'item-7',  name: 'ふでばこ',       icon: '✏️' },
+      { id: 'item-8',  name: 'プリント',       icon: '📄' },
+      { id: 'item-9',  name: 'ぼうし',         icon: '🧢' },
+      { id: 'item-10', name: 'ハンカチ',       icon: '🧤' },
+      { id: 'item-11', name: 'ランドセル',     icon: '🎒' },
+      { id: 'item-other', name: 'そのほか',    icon: '✨' }
+    ];
+
+    const DEFAULT_PLACES = [
+      { id: 'place-1', name: 'つくえの なか',     icon: '🪑' },
+      { id: 'place-2', name: 'ロッカー',          icon: '🗄️' },
+      { id: 'place-3', name: 'ていしゅつボックス', icon: '📥' },
+      { id: 'place-4', name: 'げたばこ',          icon: '👞' },
+      { id: 'place-5', name: 'ろうかの フック',    icon: '🪝' },
+      { id: 'place-6', name: 'ランドセル',        icon: '🎒' },
+      { id: 'place-7', name: 'せんせいの つくえ',  icon: '👩‍🏫' },
+      { id: 'place-8', name: 'たいいくかん',      icon: '🏀' },
+      { id: 'place-other', name: 'そのほか',      icon: '📍' }
+    ];
+
+    const SAMPLE_STUDENTS = [
+      { id: 'stu-taro',   name: 'たろう', avatar: '🦁', color: 'blue',   stamps: 3, createdAt: Date.now() - 300000 },
+      { id: 'stu-hanako', name: 'はなこ', avatar: '🐰', color: 'orange', stamps: 5, createdAt: Date.now() - 200000 },
+      { id: 'stu-kenta',  name: 'けんた', avatar: '🦖', color: 'green',  stamps: 1, createdAt: Date.now() - 100000 }
+    ];
+
+    const SAMPLE_RECORDS = [
+      { id: 'rec-s1', studentId: 'stu-taro',   itemName: 'れんらくぶくろ', itemIcon: '📁', placeName: 'ていしゅつボックス', placeIcon: '📥', photo: null, status: 'active', createdAt: Date.now() - 3600000, takenAt: null },
+      { id: 'rec-s2', studentId: 'stu-taro',   itemName: 'うわばき',       itemIcon: '👟', placeName: 'げたばこ',          placeIcon: '👞', photo: null, status: 'active', createdAt: Date.now() - 1800000, takenAt: null },
+      { id: 'rec-s3', studentId: 'stu-hanako', itemName: 'たいいくぎ',     itemIcon: '👕', placeName: 'ろうかの フック',    placeIcon: '🪝', photo: null, status: 'active', createdAt: Date.now() - 2400000, takenAt: null }
+    ];
+
+    // ==========================================
+    // 2. アプリ状態（State）
+    // ==========================================
+    const state = {
+      students: [],
+      records: [],
+      items: [],
+      places: [],
+      currentScreen: 'home', // 'home' | 'student' | 'teacher'
+      currentStudentId: null,
+      studentTab: 'record',
+      teacherTab: 'dashboard',
+      ttsEnabled: false,
+      // 児童記録ドラフト
+      draft: { step: 1, itemId: null, itemName: '', itemIcon: '📦', placeId: null, placeName: '', placeIcon: '📍', photo: null },
+      // 児童画面検索・スタンプページ
+      studentSearch: '',
+      studentPlaceFilter: 'ALL',
+      stampPage: 1,
+      // Undo用
+      lastTakenRecordId: null,
+      toastTimer: null,
+      // かけ算クイズ正解
+      lockAnswer: 56,
+      // 先生画面カスタムパスワード（null/空文字ならかけ算クイズ）
+      teacherPassword: null,
+      teacherPasswordHint: '',
+      // 保存エンジン状態
+      cloudConnected: false,
+      db: null,
+      userId: null,
+      appId: typeof __app_id !== 'undefined' ? __app_id : 'oitayo-memo-school'
+    };
+
+    // ==========================================
+    // 3. IndexedDB（端末内永続化・オフライン完全対応）
+    // ==========================================
+    const IDB_NAME = 'OitayoMemoClassDB';
+    const IDB_VERSION = 1;
+    let idb = null;
+
+    function openIDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('students')) db.createObjectStore('students', { keyPath: 'id' });
+          if (!db.objectStoreNames.contains('records'))  db.createObjectStore('records',  { keyPath: 'id' });
+          if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'id' });
+        };
+        req.onsuccess = (e) => { idb = e.target.result; resolve(idb); };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function idbGetAll(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = idb.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function idbPut(storeName, value) {
+      return new Promise((resolve, reject) => {
+        const tx = idb.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(value);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function idbDelete(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const tx = idb.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function idbClear(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = idb.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // ==========================================
+    // 4. ハイブリッド保存（IndexedDB + Firestore）
+    // ==========================================
+    function setSaveStatus(status) {
+      const badges = document.querySelectorAll('.save-status-badge');
+      badges.forEach(el => {
+        if (status === 'saving') {
+          el.textContent = '⏳ ほぞんちゅう…';
+          el.className = 'save-status-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-udyellow-light text-ink text-xs font-bold';
+        } else if (status === 'saved') {
+          el.textContent = state.cloudConnected ? '☁️ クラウドほぞんずみ' : '✓ たんまつほぞんずみ';
+          el.className = 'save-status-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-udgreen-light text-udgreen-dark text-xs font-bold';
+        }
+      });
+      const detail = document.getElementById('storage-detail-text');
+      if (detail) {
+        detail.textContent = state.cloudConnected
+          ? 'クラウド（自動同期）＋ 端末内（IndexedDB）の二重で自動保存されています。アプリを閉じてもデータは消えません。'
+          : '端末内（IndexedDB）に自動保存されています。オフライン環境やアプリを閉じた後もデータは保持されます。';
+      }
+    }
+
+    async function saveStudentData(student) {
+      setSaveStatus('saving');
+      await idbPut('students', student);
+      if (state.cloudConnected && state.db && state.userId) {
+        try {
+          await setDoc(doc(state.db, 'artifacts', state.appId, 'users', state.userId, 'students', student.id), student);
+        } catch (e) { console.warn('Cloud save student error:', e); }
+      }
+      setSaveStatus('saved');
+    }
+
+    async function deleteStudentData(studentId) {
+      setSaveStatus('saving');
+      await idbDelete('students', studentId);
+      if (state.cloudConnected && state.db && state.userId) {
+        try {
+          await deleteDoc(doc(state.db, 'artifacts', state.appId, 'users', state.userId, 'students', studentId));
+        } catch (e) { console.warn('Cloud delete student error:', e); }
+      }
+      setSaveStatus('saved');
+    }
+
+    async function saveRecordData(record) {
+      setSaveStatus('saving');
+      await idbPut('records', record);
+      if (state.cloudConnected && state.db && state.userId) {
+        try {
+          await setDoc(doc(state.db, 'artifacts', state.appId, 'users', state.userId, 'records', record.id), record);
+        } catch (e) { console.warn('Cloud save record error:', e); }
+      }
+      setSaveStatus('saved');
+    }
+
+    async function saveSettingsData() {
+      setSaveStatus('saving');
+      const settingsObj = {
+        id: 'main',
+        items: state.items,
+        places: state.places,
+        teacherPassword: state.teacherPassword || null,
+        teacherPasswordHint: state.teacherPasswordHint || '',
+        initialized: true
+      };
+      await idbPut('settings', settingsObj);
+      if (state.cloudConnected && state.db && state.userId) {
+        try {
+          await setDoc(doc(state.db, 'artifacts', state.appId, 'users', state.userId, 'settings', 'main'), settingsObj);
+        } catch (e) { console.warn('Cloud save settings error:', e); }
+      }
+      setSaveStatus('saved');
+    }
+
+    async function initStorage() {
+      await openIDB();
+      const settingsArr = await idbGetAll('settings');
+      const mainSetting = settingsArr.find(s => s.id === 'main');
+
+      if (!mainSetting) {
+        // 初回起動：サンプルデータを投入
+        state.items = [...DEFAULT_ITEMS];
+        state.places = [...DEFAULT_PLACES];
+        state.students = [...SAMPLE_STUDENTS];
+        state.records = [...SAMPLE_RECORDS];
+        state.teacherPassword = null;
+        state.teacherPasswordHint = '';
+        await idbPut('settings', { id: 'main', items: state.items, places: state.places, teacherPassword: null, teacherPasswordHint: '', initialized: true });
+        for (const s of state.students) await idbPut('students', s);
+        for (const r of state.records)  await idbPut('records', r);
+      } else {
+        state.items = mainSetting.items || [...DEFAULT_ITEMS];
+        state.places = mainSetting.places || [...DEFAULT_PLACES];
+        state.teacherPassword = mainSetting.teacherPassword || null;
+        state.teacherPasswordHint = mainSetting.teacherPasswordHint || '';
+        state.students = await idbGetAll('students');
+        state.records = await idbGetAll('records');
+      }
+
+      // Firebase初期化（環境変数がある場合のみクラウド同期を有効化）
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        try {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = initializeApp(firebaseConfig);
+          const auth = getAuth(app);
+          const db = getFirestore(app);
+
+          let cred;
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            cred = await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            cred = await signInAnonymously(auth);
+          }
+
+          if (cred && cred.user) {
+            state.db = db;
+            state.userId = cred.user.uid;
+            state.cloudConnected = true;
+
+            // クラウドにデータがあれば同期、なければローカルをアップロード
+            const stuSnap = await getDocs(collection(db, 'artifacts', state.appId, 'users', state.userId, 'students'));
+            if (stuSnap.empty) {
+              await saveSettingsData();
+              for (const s of state.students) await saveStudentData(s);
+              for (const r of state.records)  await saveRecordData(r);
+            }
+
+            // リアルタイム購読（エラーコールバック必須）
+            onSnapshot(collection(db, 'artifacts', state.appId, 'users', state.userId, 'students'), (snap) => {
+              if (!snap.empty) {
+                state.students = snap.docs.map(d => d.data());
+                refreshCurrentUI();
+              }
+            }, (err) => console.warn('Students snapshot error:', err));
+
+            onSnapshot(collection(db, 'artifacts', state.appId, 'users', state.userId, 'records'), (snap) => {
+              state.records = snap.docs.map(d => d.data());
+              refreshCurrentUI();
+            }, (err) => console.warn('Records snapshot error:', err));
+
+            onSnapshot(collection(db, 'artifacts', state.appId, 'users', state.userId, 'settings'), (snap) => {
+              const mainDoc = snap.docs.find(d => d.id === 'main');
+              if (mainDoc) {
+                const data = mainDoc.data();
+                if (data.items) state.items = data.items;
+                if (data.places) state.places = data.places;
+                state.teacherPassword = data.teacherPassword || null;
+                state.teacherPasswordHint = data.teacherPasswordHint || '';
+                refreshCurrentUI();
+              }
+            }, (err) => console.warn('Settings snapshot error:', err));
+          }
+        } catch (e) {
+          console.warn('Firebase接続スキップ（ローカルIndexedDBで動作）:', e);
+          state.cloudConnected = false;
+        }
+      }
+      setSaveStatus('saved');
+    }
+
+    // ==========================================
+    // 5. 音声読み上げ（Web Speech API）
+    // ==========================================
+    window.speakText = function(text, force = false) {
+      if (!state.ttsEnabled && !force) return;
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'ja-JP';
+        utter.rate = 0.92;
+        utter.pitch = 1.05;
+        window.speechSynthesis.speak(utter);
+      } catch (e) { console.warn('TTS error:', e); }
+    };
+
+    window.toggleTTS = function() {
+      state.ttsEnabled = !state.ttsEnabled;
+      document.querySelectorAll('.tts-toggle-btn').forEach(btn => {
+        const icon = btn.querySelector('.tts-icon');
+        const label = btn.querySelector('.tts-label');
+        if (state.ttsEnabled) {
+          btn.classList.remove('bg-stone-100', 'border-stone-300', 'text-ink');
+          btn.classList.add('bg-udblue-light', 'border-udblue', 'text-udblue-dark');
+          if (icon) icon.textContent = '🔊';
+          if (label) label.textContent = 'よみあげ：オン';
+        } else {
+          btn.classList.remove('bg-udblue-light', 'border-udblue', 'text-udblue-dark');
+          btn.classList.add('bg-stone-100', 'border-stone-300', 'text-ink');
+          if (icon) icon.textContent = '🔇';
+          if (label) label.textContent = 'よみあげ：オフ';
+        }
+      });
+      if (state.ttsEnabled) {
+        window.speakText('よみあげを オンに したよ', true);
+      } else if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+
+    // ==========================================
+    // 6. 画面遷移・共通UI更新
+    // ==========================================
+    function showScreen(screenName) {
+      state.currentScreen = screenName;
+      document.getElementById('screen-home').classList.toggle('hidden', screenName !== 'home');
+      document.getElementById('screen-student').classList.toggle('hidden', screenName !== 'student');
+      document.getElementById('screen-teacher').classList.toggle('hidden', screenName !== 'teacher');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    window.goHome = function() {
+      state.currentStudentId = null;
+      showScreen('home');
+      renderHomeStudents();
+      window.speakText('だれが つかうか えらんでね');
+    };
+
+    function refreshCurrentUI() {
+      if (state.currentScreen === 'home') renderHomeStudents();
+      else if (state.currentScreen === 'student') renderStudentCurrentTab();
+      else if (state.currentScreen === 'teacher') renderTeacherCurrentTab();
+    }
+
+    // ==========================================
+    // 7. 画面A：児童選択ホーム
+    // ==========================================
+    function renderHomeStudents() {
+      const grid = document.getElementById('home-students-grid');
+      const empty = document.getElementById('home-empty-students');
+      grid.innerHTML = '';
+
+      const sorted = [...state.students].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      if (sorted.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      sorted.forEach(stu => {
+        const theme = COLOR_THEMES[stu.color] || COLOR_THEMES.blue;
+        const activeCount = state.records.filter(r => r.studentId === stu.id && r.status === 'active').length;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tap-card gentle-transition bg-white rounded-3xl p-5 flex flex-col items-center justify-center gap-3 shadow-sm hover:shadow-md text-center';
+        btn.style.border = `4px solid ${theme.border}`;
+        btn.innerHTML = `
+          <div class="w-20 h-20 rounded-3xl flex items-center justify-center text-5xl" style="background-color:${theme.bg};">${stu.avatar}</div>
+          <div class="text-2xl font-black text-ink">${escapeHtml(stu.name)}</div>
+          <div class="px-3 py-1 rounded-full text-sm font-black" style="background-color:${theme.bg}; color:${theme.text};">
+            いま ${activeCount}こ
+          </div>
+        `;
+        btn.addEventListener('click', () => enterStudentScreen(stu.id));
+        grid.appendChild(btn);
+      });
+    }
+
+    function enterStudentScreen(studentId) {
+      const stu = state.students.find(s => s.id === studentId);
+      if (!stu) return;
+      state.currentStudentId = studentId;
+      state.studentSearch = '';
+      state.studentPlaceFilter = 'ALL';
+      state.stampPage = Math.max(1, Math.ceil((stu.stamps || 0) / 10));
+
+      const theme = COLOR_THEMES[stu.color] || COLOR_THEMES.blue;
+      const header = document.getElementById('student-header');
+      header.style.borderBottomColor = theme.border;
+      const avatarEl = document.getElementById('student-header-avatar');
+      avatarEl.textContent = stu.avatar;
+      avatarEl.style.backgroundColor = theme.bg;
+      avatarEl.style.borderColor = theme.border;
+      document.getElementById('student-header-name').textContent = `${stu.name} の おいたよメモ`;
+
+      resetDraft();
+      showScreen('student');
+      window.switchStudentTab('record');
+      window.speakText(`${stu.name} の おいたよメモだよ`);
+    }
+
+    // ==========================================
+    // 8. 画面B：児童個人画面
+    // ==========================================
+    window.switchStudentTab = function(tabName) {
+      state.studentTab = tabName;
+      ['record', 'list', 'stamp'].forEach(t => {
+        document.getElementById(`student-tab-${t}`).classList.toggle('hidden', t !== tabName);
+        const btn = document.getElementById(`stab-btn-${t}`);
+        if (t === tabName) {
+          btn.classList.add('text-udblue', 'bg-udblue-light/60', 'border-udblue', 'font-black');
+          btn.classList.remove('text-subink', 'border-transparent', 'font-bold');
+        } else {
+          btn.classList.remove('text-udblue', 'bg-udblue-light/60', 'border-udblue', 'font-black');
+          btn.classList.add('text-subink', 'border-transparent', 'font-bold');
+        }
+      });
+      renderStudentCurrentTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    function renderStudentCurrentTab() {
+      if (state.studentTab === 'record') {
+        renderItemGrid();
+        renderPlaceGrid();
+      } else if (state.studentTab === 'list') {
+        renderStudentPlaceFilters();
+        renderStudentRecordsList();
+      } else if (state.studentTab === 'stamp') {
+        renderStudentStampSheet();
+      }
+    }
+
+    // --- ステップ記録 ---
+    function updateStepUI(step) {
+      state.draft.step = step;
+      document.getElementById('record-step-1').classList.toggle('hidden', step !== 1);
+      document.getElementById('record-step-2').classList.toggle('hidden', step !== 2);
+      document.getElementById('record-step-3').classList.toggle('hidden', step !== 3);
+      document.getElementById('record-complete').classList.toggle('hidden', step !== 4);
+
+      for (let i = 1; i <= 3; i++) {
+        const dot = document.getElementById(`step-dot-${i}`);
+        const txt = document.getElementById(`step-text-${i}`);
+        if (step >= i && step <= 3) {
+          dot.className = 'w-10 h-10 rounded-full flex items-center justify-center font-black text-lg border-2 bg-udblue text-white border-udblue';
+          txt.className = 'text-xs sm:text-sm font-bold text-udblue';
+        } else {
+          dot.className = 'w-10 h-10 rounded-full flex items-center justify-center font-black text-lg border-2 bg-stone-100 text-subink border-stone-300';
+          txt.className = 'text-xs sm:text-sm font-bold text-subink';
+        }
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderItemGrid() {
+      const grid = document.getElementById('item-grid');
+      grid.innerHTML = '';
+      state.items.forEach(item => {
+        const isSel = state.draft.itemId === item.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `tap-card gentle-transition min-h-[96px] p-3 rounded-3xl bg-white border-2 border-stone-200 flex flex-col items-center justify-center gap-1.5 shadow-sm ${isSel ? 'card-selected-blue' : ''}`;
+        btn.innerHTML = `<span class="text-4xl" aria-hidden="true">${item.icon}</span><span class="text-sm sm:text-base font-black text-ink text-center leading-tight">${escapeHtml(item.name)}</span>`;
+        btn.addEventListener('click', () => {
+          state.draft.itemId = item.id;
+          state.draft.itemIcon = item.icon;
+          const inp = document.getElementById('custom-item-input');
+          if (item.id === 'item-other') {
+            state.draft.itemName = inp.value.trim();
+            inp.focus();
+            window.speakText('そのほか。なまえを かいてね');
+          } else {
+            state.draft.itemName = item.name;
+            inp.value = '';
+            window.speakText(item.name);
+          }
+          renderItemGrid();
+          validateStep1();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function validateStep1() {
+      document.getElementById('to-step-2-btn').disabled = !state.draft.itemName.trim();
+    }
+
+    function renderPlaceGrid() {
+      const grid = document.getElementById('place-grid');
+      grid.innerHTML = '';
+      state.places.forEach(place => {
+        const isSel = state.draft.placeId === place.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `tap-card gentle-transition min-h-[90px] p-3 rounded-3xl bg-white border-2 border-stone-200 flex flex-col items-center justify-center gap-1.5 shadow-sm ${isSel ? 'card-selected-green' : ''}`;
+        btn.innerHTML = `<span class="text-4xl" aria-hidden="true">${place.icon}</span><span class="text-sm sm:text-base font-black text-ink text-center leading-tight">${escapeHtml(place.name)}</span>`;
+        btn.addEventListener('click', () => {
+          state.draft.placeId = place.id;
+          state.draft.placeIcon = place.icon;
+          const inp = document.getElementById('custom-place-input');
+          if (place.id === 'place-other') {
+            state.draft.placeName = inp.value.trim();
+            inp.focus();
+            window.speakText('そのほか。ばしょを かいてね');
+          } else {
+            state.draft.placeName = place.name;
+            inp.value = '';
+            window.speakText(place.name);
+          }
+          renderPlaceGrid();
+          validateStep2();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function validateStep2() {
+      document.getElementById('to-step-3-btn').disabled = !state.draft.placeName.trim();
+    }
+
+    function prepareConfirmStep() {
+      document.getElementById('confirm-item-icon').textContent = state.draft.itemIcon;
+      document.getElementById('confirm-item-name').textContent = state.draft.itemName;
+      document.getElementById('confirm-place-icon').textContent = state.draft.placeIcon;
+      document.getElementById('confirm-place-name').textContent = state.draft.placeName;
+      document.getElementById('confirm-sentence').textContent = `「${state.draft.itemName}」を「${state.draft.placeName}」に おいたよ！`;
+      updateStepUI(3);
+      window.speakText(`${state.draft.itemName} を ${state.draft.placeName} に おいたよ。これで いいかな？`);
+    }
+
+    async function saveNewStudentRecord() {
+      const stu = state.students.find(s => s.id === state.currentStudentId);
+      if (!stu) return;
+
+      const rec = {
+        id: 'rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        studentId: stu.id,
+        itemName: state.draft.itemName.trim(),
+        itemIcon: state.draft.itemIcon,
+        placeName: state.draft.placeName.trim(),
+        placeIcon: state.draft.placeIcon,
+        photo: state.draft.photo,
+        status: 'active',
+        createdAt: Date.now(),
+        takenAt: null
+      };
+
+      state.records.unshift(rec);
+      stu.stamps = (stu.stamps || 0) + 1;
+      await saveRecordData(rec);
+      await saveStudentData(stu);
+
+      const isMilestone = stu.stamps % 10 === 0;
+      document.getElementById('complete-emoji').textContent = isMilestone ? '🎉' : '🌟';
+      document.getElementById('praise-title').textContent = isMilestone
+        ? `やったね！スタンプ ${stu.stamps}こ たっせい！`
+        : 'きろく できたね！すごい！';
+      document.getElementById('praise-sub').textContent = isMilestone
+        ? 'スタンプちょうが 1まい いっぱいに なったよ！おめでとう！'
+        : 'できたスタンプ（ほし）が 1つ ふえたよ！';
+      document.getElementById('complete-stamp-count').textContent = stu.stamps;
+
+      updateStepUI(4);
+      window.speakText(document.getElementById('praise-title').textContent);
+    }
+
+    function resetDraft() {
+      state.draft = { step: 1, itemId: null, itemName: '', itemIcon: '📦', placeId: null, placeName: '', placeIcon: '📍', photo: null };
+      document.getElementById('custom-item-input').value = '';
+      document.getElementById('custom-place-input').value = '';
+      document.getElementById('photo-input').value = '';
+      document.getElementById('photo-preview-container').classList.add('hidden');
+      document.getElementById('photo-clear-btn').classList.add('hidden');
+      validateStep1();
+      validateStep2();
+      updateStepUI(1);
+    }
+
+    // 写真自動圧縮（長辺640px以下・JPEG）
+    function handlePhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const MAX = 640;
+          let w = img.width, h = img.height;
+          if (w > h && w > MAX) { h = Math.round(h * MAX / w); w = MAX; }
+          else if (h > MAX) { w = Math.round(w * MAX / h); h = MAX; }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          state.draft.photo = dataUrl;
+          document.getElementById('photo-preview').src = dataUrl;
+          document.getElementById('photo-preview-container').classList.remove('hidden');
+          document.getElementById('photo-clear-btn').classList.remove('hidden');
+          window.speakText('しゃしんを つけたよ');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // --- いま あるもの一覧 ---
+    function renderStudentPlaceFilters() {
+      const bar = document.getElementById('student-place-filters');
+      bar.innerHTML = '';
+      const myActive = state.records.filter(r => r.studentId === state.currentStudentId && r.status === 'active');
+      const places = Array.from(new Set(myActive.map(r => r.placeName)));
+      const filters = [{ label: 'ぜんぶ', val: 'ALL' }, ...places.map(p => ({ label: p, val: p }))];
+
+      filters.forEach(f => {
+        const active = state.studentPlaceFilter === f.val;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `gentle-transition shrink-0 min-h-[48px] px-4 py-2 rounded-2xl font-bold text-sm border-2 ${active ? 'bg-udgreen text-white border-udgreen' : 'bg-white text-ink border-stone-200'}`;
+        btn.textContent = f.label;
+        btn.addEventListener('click', () => {
+          state.studentPlaceFilter = f.val;
+          renderStudentPlaceFilters();
+          renderStudentRecordsList();
+        });
+        bar.appendChild(btn);
+      });
+    }
+
+    function renderStudentRecordsList() {
+      const list = document.getElementById('student-records-list');
+      const empty = document.getElementById('student-empty-records');
+      const q = state.studentSearch.trim().toLowerCase();
+
+      const filtered = state.records
+        .filter(r => r.studentId === state.currentStudentId && r.status === 'active')
+        .filter(r => state.studentPlaceFilter === 'ALL' || r.placeName === state.studentPlaceFilter)
+        .filter(r => !q || r.itemName.toLowerCase().includes(q) || r.placeName.toLowerCase().includes(q))
+        .sort((a, b) => b.createdAt - a.createdAt);
+
+      document.getElementById('student-records-count').textContent = `${filtered.length}こ`;
+      list.innerHTML = '';
+      if (filtered.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      filtered.forEach(rec => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-3xl p-5 border-2 border-stone-200 shadow-sm space-y-4';
+        const photoHtml = rec.photo
+          ? `<img src="${rec.photo}" alt="しゃしん" onclick="openPhotoModal('${rec.photo}')" class="cursor-pointer w-full max-h-52 object-cover rounded-2xl border-2 border-stone-200 hover:opacity-90">`
+          : '';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between text-sm font-bold text-subink">
+            <span>🕒 ${formatFriendlyTime(rec.createdAt)}</span>
+            <button type="button" class="speak-btn min-h-[44px] px-3 rounded-xl bg-warmgray text-ink font-bold flex items-center gap-1">🔊 きく</button>
+          </div>
+          <div class="flex items-center justify-between gap-2 bg-cream p-3 sm:p-4 rounded-2xl border border-stone-200">
+            <div class="flex items-center gap-2 flex-1 min-w-0">
+              <span class="text-4xl shrink-0">${rec.itemIcon}</span>
+              <span class="text-lg sm:text-xl font-black text-ink truncate">${escapeHtml(rec.itemName)}</span>
+            </div>
+            <span class="text-2xl font-black text-udblue shrink-0">➔</span>
+            <div class="flex items-center gap-2 flex-1 min-w-0 justify-end">
+              <span class="text-3xl shrink-0">${rec.placeIcon}</span>
+              <span class="text-lg sm:text-xl font-black text-udgreen-dark truncate">${escapeHtml(rec.placeName)}</span>
+            </div>
+          </div>
+          ${photoHtml}
+          <button type="button" class="take-btn gentle-transition w-full min-h-[54px] rounded-2xl bg-udorange-light border-2 border-udorange/40 text-udorange-dark font-black text-lg hover:bg-udorange hover:text-white">
+            ✅ とったよ！（もうない）
+          </button>
+        `;
+        card.querySelector('.speak-btn').addEventListener('click', () => window.speakText(`${rec.itemName} は、${rec.placeName} に あるよ`, true));
+        card.querySelector('.take-btn').addEventListener('click', () => markRecordTaken(rec.id, true));
+        list.appendChild(card);
+      });
+    }
+
+    async function markRecordTaken(recordId, showUndoToast = true) {
+      const rec = state.records.find(r => r.id === recordId);
+      if (!rec) return;
+      rec.status = 'taken';
+      rec.takenAt = Date.now();
+      await saveRecordData(rec);
+      refreshCurrentUI();
+
+      if (showUndoToast) {
+        state.lastTakenRecordId = recordId;
+        window.speakText(`${rec.itemName} を とったよ`);
+        showToast(`「${rec.itemName}」を とったよ！`, true);
+      }
+    }
+
+    async function undoTakenRecord() {
+      if (!state.lastTakenRecordId) return;
+      const rec = state.records.find(r => r.id === state.lastTakenRecordId);
+      if (rec) {
+        rec.status = 'active';
+        rec.takenAt = null;
+        await saveRecordData(rec);
+        refreshCurrentUI();
+        window.speakText('もとに もどしたよ');
+      }
+      state.lastTakenRecordId = null;
+      hideToast();
+    }
+
+    // --- スタンプ帳 ---
+    function renderStudentStampSheet() {
+      const stu = state.students.find(s => s.id === state.currentStudentId);
+      if (!stu) return;
+      const total = stu.stamps || 0;
+      const maxPages = Math.max(1, Math.ceil(total / 10));
+      if (state.stampPage > maxPages) state.stampPage = maxPages;
+
+      document.getElementById('student-total-stamps').textContent = total;
+      document.getElementById('student-stamp-page-info').textContent = `${state.stampPage}まいめ / ${maxPages}まい`;
+      document.getElementById('stamp-prev-page').disabled = state.stampPage <= 1;
+      document.getElementById('stamp-next-page').disabled = state.stampPage >= maxPages;
+
+      const grid = document.getElementById('student-stamp-grid');
+      grid.innerHTML = '';
+      const startNum = (state.stampPage - 1) * 10;
+      for (let i = 1; i <= 10; i++) {
+        const num = startNum + i;
+        const filled = num <= total;
+        const cell = document.createElement('div');
+        cell.className = `aspect-square rounded-2xl flex items-center justify-center border-2 font-black ${
+          filled ? 'bg-udyellow-light border-udyellow text-3xl sm:text-4xl shadow-sm' : 'bg-white border-dashed border-stone-300 text-stone-300 text-lg'
+        }`;
+        cell.textContent = filled ? '⭐' : num;
+        grid.appendChild(cell);
+      }
+    }
+
+    // ==========================================
+    // 9. 画面C：先生用の管理画面
+    // ==========================================
+    window.togglePasswordVisibility = function(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const isHidden = inp.type === 'password';
+      inp.type = isHidden ? 'text' : 'password';
+      if (btn) btn.textContent = isHidden ? '🙈' : '👁️';
+    };
+
+    window.toggleLockHint = function() {
+      document.getElementById('lock-hint-text').classList.toggle('hidden');
+    };
+
+    window.openTeacherLockModal = function() {
+      const hasCustomPw = Boolean(state.teacherPassword);
+      const quizMode = document.getElementById('lock-quiz-mode');
+      const pwMode = document.getElementById('lock-password-mode');
+      const errEl = document.getElementById('lock-quiz-error');
+      const forgotEl = document.getElementById('lock-forgot-details');
+
+      errEl.classList.add('hidden');
+      forgotEl.open = false;
+
+      if (hasCustomPw) {
+        quizMode.classList.add('hidden');
+        pwMode.classList.remove('hidden');
+        forgotEl.classList.remove('hidden');
+
+        const pwInput = document.getElementById('lock-password-input');
+        pwInput.value = '';
+        pwInput.type = 'password';
+        pwInput.classList.remove('border-udorange');
+
+        const hintWrap = document.getElementById('lock-hint-wrapper');
+        const hintText = document.getElementById('lock-hint-text');
+        hintText.classList.add('hidden');
+        if (state.teacherPasswordHint) {
+          hintWrap.classList.remove('hidden');
+          hintText.textContent = `ヒント：${state.teacherPasswordHint}`;
+        } else {
+          hintWrap.classList.add('hidden');
+        }
+        document.getElementById('modal-teacher-lock').classList.remove('hidden');
+        setTimeout(() => pwInput.focus(), 100);
+      } else {
+        quizMode.classList.remove('hidden');
+        pwMode.classList.add('hidden');
+        forgotEl.classList.add('hidden');
+
+        const a = Math.floor(Math.random() * 5) + 4; // 4~8
+        const b = Math.floor(Math.random() * 5) + 4; // 4~8
+        state.lockAnswer = a * b;
+        document.getElementById('lock-quiz-question').textContent = `${a} × ${b} = ?`;
+        const ansInput = document.getElementById('lock-quiz-answer');
+        ansInput.value = '';
+        ansInput.classList.remove('border-udorange');
+        document.getElementById('modal-teacher-lock').classList.remove('hidden');
+        setTimeout(() => ansInput.focus(), 100);
+      }
+    };
+
+    window.verifyTeacherLock = function() {
+      const errEl = document.getElementById('lock-quiz-error');
+      if (state.teacherPassword) {
+        const pwInput = document.getElementById('lock-password-input');
+        if (pwInput.value === state.teacherPassword) {
+          window.closeModal('modal-teacher-lock');
+          showScreen('teacher');
+          window.switchTeacherTab('dashboard');
+        } else {
+          errEl.textContent = 'パスワードがちがいます。もういちど いれてください。';
+          errEl.classList.remove('hidden');
+          pwInput.classList.add('border-udorange');
+        }
+      } else {
+        const ansInput = document.getElementById('lock-quiz-answer');
+        const val = parseInt(ansInput.value, 10);
+        if (val === state.lockAnswer) {
+          window.closeModal('modal-teacher-lock');
+          showScreen('teacher');
+          window.switchTeacherTab('dashboard');
+        } else {
+          errEl.textContent = 'こたえが ちがいます。もういちど ためしてください。';
+          errEl.classList.remove('hidden');
+          ansInput.classList.add('border-udorange');
+        }
+      }
+    };
+
+    window.switchTeacherTab = function(tabName) {
+      state.teacherTab = tabName;
+      ['dashboard', 'students', 'presets', 'data'].forEach(t => {
+        document.getElementById(`teacher-tab-${t}`).classList.toggle('hidden', t !== tabName);
+        const btn = document.getElementById(`ttab-btn-${t}`);
+        if (t === tabName) {
+          btn.classList.add('border-udblue', 'text-udblue', 'bg-udblue-light/40', 'font-black');
+          btn.classList.remove('border-transparent', 'text-subink', 'font-bold');
+        } else {
+          btn.classList.remove('border-udblue', 'text-udblue', 'bg-udblue-light/40', 'font-black');
+          btn.classList.add('border-transparent', 'text-subink', 'font-bold');
+        }
+      });
+      renderTeacherCurrentTab();
+    };
+
+    function renderTeacherCurrentTab() {
+      if (state.teacherTab === 'dashboard') renderTeacherDashboard();
+      else if (state.teacherTab === 'students') renderTeacherStudentsManage();
+      else if (state.teacherTab === 'presets') renderTeacherPresets();
+      else if (state.teacherTab === 'data') {
+        setSaveStatus('saved');
+        renderTeacherPasswordSettings();
+      }
+    }
+
+    // --- 先生タブ1：クラスいちらん ---
+    function renderTeacherDashboard() {
+      const sumGrid = document.getElementById('teacher-summary-grid');
+      sumGrid.innerHTML = '';
+      const sortedStu = [...state.students].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+      sortedStu.forEach(stu => {
+        const theme = COLOR_THEMES[stu.color] || COLOR_THEMES.blue;
+        const myRecs = state.records.filter(r => r.studentId === stu.id);
+        const activeCount = myRecs.filter(r => r.status === 'active').length;
+        const latest = myRecs.sort((a, b) => b.createdAt - a.createdAt)[0];
+        const latestStr = latest ? formatFriendlyTime(latest.createdAt) : 'きろくなし';
+
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl p-4 border-2 shadow-sm flex items-center gap-3';
+        card.style.borderColor = theme.border;
+        card.innerHTML = `
+          <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shrink-0" style="background-color:${theme.bg};">${stu.avatar}</div>
+          <div class="flex-1 min-w-0">
+            <div class="font-black text-lg text-ink truncate">${escapeHtml(stu.name)}</div>
+            <div class="text-xs font-bold text-subink">いま ${activeCount}こ / ⭐ ${stu.stamps || 0}こ</div>
+            <div class="text-xs text-subink">最終：${latestStr}</div>
+          </div>
+        `;
+        sumGrid.appendChild(card);
+      });
+
+      // フィルタ選択肢更新
+      const stuSel = document.getElementById('teacher-filter-student');
+      const prevStu = stuSel.value || 'ALL';
+      stuSel.innerHTML = '<option value="ALL">すべての児童</option>' + sortedStu.map(s => `<option value="${s.id}">${s.avatar} ${escapeHtml(s.name)}</option>`).join('');
+      stuSel.value = prevStu;
+
+      const plcSel = document.getElementById('teacher-filter-place');
+      const prevPlc = plcSel.value || 'ALL';
+      const usedPlaces = Array.from(new Set(state.records.filter(r => r.status === 'active').map(r => r.placeName)));
+      plcSel.innerHTML = '<option value="ALL">すべての場所</option>' + usedPlaces.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+      plcSel.value = prevPlc;
+
+      renderTeacherRecordsList();
+    }
+
+    function renderTeacherRecordsList() {
+      const container = document.getElementById('teacher-records-list');
+      const q = (document.getElementById('teacher-search-input').value || '').trim().toLowerCase();
+      const fStu = document.getElementById('teacher-filter-student').value;
+      const fPlc = document.getElementById('teacher-filter-place').value;
+
+      const list = state.records
+        .filter(r => r.status === 'active')
+        .filter(r => fStu === 'ALL' || r.studentId === fStu)
+        .filter(r => fPlc === 'ALL' || r.placeName === fPlc)
+        .filter(r => !q || r.itemName.toLowerCase().includes(q) || r.placeName.toLowerCase().includes(q))
+        .sort((a, b) => b.createdAt - a.createdAt);
+
+      container.innerHTML = '';
+      if (list.length === 0) {
+        container.innerHTML = '<p class="text-center text-subink font-bold py-6">該当する記録はありません。</p>';
+        return;
+      }
+
+      list.forEach(rec => {
+        const stu = state.students.find(s => s.id === rec.studentId) || { name: '不明', avatar: '👤', color: 'blue' };
+        const theme = COLOR_THEMES[stu.color] || COLOR_THEMES.blue;
+        const row = document.createElement('div');
+        row.className = 'bg-cream rounded-2xl p-4 border-2 border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        row.innerHTML = `
+          <div class="space-y-1.5 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-black" style="background-color:${theme.bg}; color:${theme.text};">${stu.avatar} ${escapeHtml(stu.name)}</span>
+              <span class="text-xs font-bold text-subink">🕒 ${formatFriendlyTime(rec.createdAt)}</span>
+            </div>
+            <div class="text-base sm:text-lg font-black text-ink">
+              ${rec.itemIcon} ${escapeHtml(rec.itemName)} <span class="text-udblue mx-1">➔</span> ${rec.placeIcon} <span class="text-udgreen-dark">${escapeHtml(rec.placeName)}</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${rec.photo ? `<button type="button" onclick="openPhotoModal('${rec.photo}')" class="min-h-[44px] px-3 rounded-xl bg-white border-2 border-stone-300 text-sm font-bold">📷 写真</button>` : ''}
+            <button type="button" class="proxy-take-btn min-h-[44px] px-4 rounded-xl bg-udorange-light border-2 border-udorange/40 text-udorange-dark font-black text-sm hover:bg-udorange hover:text-white">✅ 代理完了</button>
+          </div>
+        `;
+        row.querySelector('.proxy-take-btn').addEventListener('click', () => {
+          markRecordTaken(rec.id, false);
+          showToast(`${stu.name}の「${rec.itemName}」を完了にしました`, false);
+        });
+        container.appendChild(row);
+      });
+    }
+
+    // 代理記録モーダル
+    window.openProxyRecordModal = function() {
+      if (state.students.length === 0) { showToast('先に児童を登録してください', false); return; }
+      document.getElementById('proxy-student').innerHTML = state.students.map(s => `<option value="${s.id}">${s.avatar} ${escapeHtml(s.name)}</option>`).join('');
+      document.getElementById('proxy-item').innerHTML = state.items.filter(i => i.id !== 'item-other').map(i => `<option value="${i.id}">${i.icon} ${escapeHtml(i.name)}</option>`).join('');
+      document.getElementById('proxy-place').innerHTML = state.places.filter(p => p.id !== 'place-other').map(p => `<option value="${p.id}">${p.icon} ${escapeHtml(p.name)}</option>`).join('');
+      document.getElementById('proxy-item-custom').value = '';
+      document.getElementById('proxy-place-custom').value = '';
+      document.getElementById('modal-proxy-record').classList.remove('hidden');
+    };
+
+    window.saveProxyRecord = async function() {
+      const stuId = document.getElementById('proxy-student').value;
+      const customItem = document.getElementById('proxy-item-custom').value.trim();
+      const customPlace = document.getElementById('proxy-place-custom').value.trim();
+      const selItem = state.items.find(i => i.id === document.getElementById('proxy-item').value);
+      const selPlace = state.places.find(p => p.id === document.getElementById('proxy-place').value);
+
+      const rec = {
+        id: 'rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        studentId: stuId,
+        itemName: customItem || (selItem ? selItem.name : 'もちもの'),
+        itemIcon: customItem ? '✨' : (selItem ? selItem.icon : '📦'),
+        placeName: customPlace || (selPlace ? selPlace.name : 'ばしょ'),
+        placeIcon: customPlace ? '📍' : (selPlace ? selPlace.icon : '📍'),
+        photo: null,
+        status: 'active',
+        createdAt: Date.now(),
+        takenAt: null
+      };
+      state.records.unshift(rec);
+      await saveRecordData(rec);
+      window.closeModal('modal-proxy-record');
+      renderTeacherDashboard();
+      showToast('代理で記録を追加しました', false);
+    };
+
+    // --- 先生タブ2：じどうかんり ---
+    function populateAvatarAndColorSelects() {
+      const avHtml = AVATAR_OPTIONS.map(a => `<option value="${a}">${a}</option>`).join('');
+      const colHtml = Object.entries(COLOR_THEMES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+      ['new-student-avatar', 'edit-student-avatar'].forEach(id => document.getElementById(id).innerHTML = avHtml);
+      ['new-student-color', 'edit-student-color'].forEach(id => document.getElementById(id).innerHTML = colHtml);
+    }
+
+    window.addNewStudent = async function() {
+      const name = document.getElementById('new-student-name').value.trim();
+      if (!name) { showToast('なまえを入力してください', false); return; }
+      const stu = {
+        id: 'stu-' + Date.now(),
+        name,
+        avatar: document.getElementById('new-student-avatar').value,
+        color: document.getElementById('new-student-color').value,
+        stamps: 0,
+        createdAt: Date.now()
+      };
+      state.students.push(stu);
+      await saveStudentData(stu);
+      document.getElementById('new-student-name').value = '';
+      renderTeacherStudentsManage();
+      showToast(`「${name}」を追加しました`, false);
+    };
+
+    function renderTeacherStudentsManage() {
+      const list = document.getElementById('teacher-students-manage-list');
+      list.innerHTML = '';
+      state.students.forEach(stu => {
+        const theme = COLOR_THEMES[stu.color] || COLOR_THEMES.blue;
+        const takenCount = state.records.filter(r => r.studentId === stu.id && r.status === 'taken').length;
+        const row = document.createElement('div');
+        row.className = 'bg-white rounded-2xl p-4 border-2 border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        row.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl border-2" style="background-color:${theme.bg}; border-color:${theme.border};">${stu.avatar}</div>
+            <div>
+              <div class="text-lg font-black text-ink">${escapeHtml(stu.name)}</div>
+              <div class="text-xs font-bold text-subink">⭐ スタンプ：${stu.stamps || 0}こ / とったよ履歴：${takenCount}件</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="history-btn min-h-[44px] px-3 rounded-xl bg-udgreen-light text-udgreen-dark font-bold text-sm">📜 履歴・復元</button>
+            <button type="button" class="edit-btn min-h-[44px] px-3 rounded-xl bg-udblue-light text-udblue-dark font-bold text-sm">✏️ 編集</button>
+            <button type="button" class="del-btn min-h-[44px] px-3 rounded-xl bg-stone-200 text-ink font-bold text-sm">🗑️ 削除</button>
+          </div>
+        `;
+        row.querySelector('.history-btn').addEventListener('click', () => openHistoryModal(stu));
+        row.querySelector('.edit-btn').addEventListener('click', () => openEditStudentModal(stu));
+        row.querySelector('.del-btn').addEventListener('click', () => {
+          openConfirmModal('児童の削除', `「${stu.name}」を削除しますか？（記録データも非表示になります）`, async () => {
+            state.students = state.students.filter(s => s.id !== stu.id);
+            await deleteStudentData(stu.id);
+            renderTeacherStudentsManage();
+            showToast(`「${stu.name}」を削除しました`, false);
+          });
+        });
+        list.appendChild(row);
+      });
+    }
+
+    function openEditStudentModal(stu) {
+      document.getElementById('edit-student-id').value = stu.id;
+      document.getElementById('edit-student-name').value = stu.name;
+      document.getElementById('edit-student-avatar').value = stu.avatar;
+      document.getElementById('edit-student-color').value = stu.color;
+      document.getElementById('modal-edit-student').classList.remove('hidden');
+    }
+
+    window.saveEditedStudent = async function() {
+      const id = document.getElementById('edit-student-id').value;
+      const stu = state.students.find(s => s.id === id);
+      if (!stu) return;
+      const name = document.getElementById('edit-student-name').value.trim();
+      if (!name) return;
+      stu.name = name;
+      stu.avatar = document.getElementById('edit-student-avatar').value;
+      stu.color = document.getElementById('edit-student-color').value;
+      await saveStudentData(stu);
+      window.closeModal('modal-edit-student');
+      renderTeacherStudentsManage();
+      showToast('児童情報を更新しました', false);
+    };
+
+    function openHistoryModal(stu) {
+      document.getElementById('modal-history-title').textContent = `📜 ${stu.name} の とったよ履歴`;
+      const list = document.getElementById('modal-history-list');
+      list.innerHTML = '';
+      const taken = state.records.filter(r => r.studentId === stu.id && r.status === 'taken').sort((a, b) => (b.takenAt || 0) - (a.takenAt || 0));
+
+      if (taken.length === 0) {
+        list.innerHTML = '<p class="text-center text-subink font-bold py-6">とったよ履歴はありません。</p>';
+      } else {
+        taken.forEach(rec => {
+          const item = document.createElement('div');
+          item.className = 'bg-cream rounded-2xl p-3 border border-stone-200 flex items-center justify-between gap-2';
+          item.innerHTML = `
+            <div class="text-sm font-bold text-ink">
+              <div>${rec.itemIcon} ${escapeHtml(rec.itemName)} ➔ ${rec.placeIcon} ${escapeHtml(rec.placeName)}</div>
+              <div class="text-xs text-subink">完了：${formatFriendlyTime(rec.takenAt || rec.createdAt)}</div>
+            </div>
+            <button type="button" class="restore-btn min-h-[44px] px-3 rounded-xl bg-udgreen text-white font-black text-xs shrink-0">↩️ 復元</button>
+          `;
+          item.querySelector('.restore-btn').addEventListener('click', async () => {
+            rec.status = 'active';
+            rec.takenAt = null;
+            await saveRecordData(rec);
+            openHistoryModal(stu);
+            showToast(`「${rec.itemName}」を復元しました`, false);
+          });
+    // --- 先生タブ4：パスワード設定・バックアップ・CSV・初期化 ---
+    function renderTeacherPasswordSettings() {
+      const badge = document.getElementById('pw-mode-badge');
+      const saveBtn = document.getElementById('pw-save-btn');
+      const resetBtn = document.getElementById('pw-reset-quiz-btn');
+      const hintInput = document.getElementById('pw-hint-input');
+      const errEl = document.getElementById('pw-form-error');
+      if (errEl) errEl.classList.add('hidden');
+
+      if (state.teacherPassword) {
+        badge.textContent = '🔐 じぶんのパスワード（設定ずみ）';
+        badge.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full bg-udgreen-light text-udgreen-dark text-xs sm:text-sm font-black';
+        saveBtn.textContent = 'パスワードを変更する';
+        resetBtn.classList.remove('hidden');
+        if (hintInput && !hintInput.value) hintInput.value = state.teacherPasswordHint || '';
+      } else {
+        badge.textContent = '🔢 かけ算クイズ（初期設定）';
+        badge.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full bg-udblue-light text-udblue-dark text-xs sm:text-sm font-black';
+        saveBtn.textContent = 'このパスワードで設定する';
+        resetBtn.classList.add('hidden');
+      }
+    }
+
+    window.saveTeacherPassword = async function() {
+      const newPw = document.getElementById('pw-new-input').value.trim();
+      const confPw = document.getElementById('pw-confirm-input').value.trim();
+      const hint = document.getElementById('pw-hint-input').value.trim();
+      const errEl = document.getElementById('pw-form-error');
+
+      if (!newPw) {
+        errEl.textContent = '新しいパスワードを入力してください。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (newPw !== confPw) {
+        errEl.textContent = 'かくにん用パスワードが一致しません。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      state.teacherPassword = newPw;
+      state.teacherPasswordHint = hint;
+      await saveSettingsData();
+
+      document.getElementById('pw-new-input').value = '';
+      document.getElementById('pw-confirm-input').value = '';
+      renderTeacherPasswordSettings();
+      showToast('先生画面のパスワードを設定しました！', false);
+    };
+
+    window.confirmResetPasswordToQuiz = function() {
+      openConfirmModal('かけ算クイズに戻す', 'カスタムパスワードを解除し、初期設定の「かけ算クイズ」に戻しますか？', async () => {
+        state.teacherPassword = null;
+        state.teacherPasswordHint = '';
+        document.getElementById('pw-new-input').value = '';
+        document.getElementById('pw-confirm-input').value = '';
+        document.getElementById('pw-hint-input').value = '';
+        await saveSettingsData();
+        renderTeacherPasswordSettings();
+        showToast('ロック方式をかけ算クイズに戻しました', false);
+      });
+    };
+
+    window.exportBackupJSON = function() {
+      const data = {
+        exportedAt: new Date().toISOString(),
+        students: state.students,
+        records: state.records,
+        items: state.items,
+        places: state.places,
+        teacherPassword: state.teacherPassword || null,
+        teacherPasswordHint: state.teacherPasswordHint || ''
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `oitayo-memo-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    window.importBackupJSON = function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (!Array.isArray(data.students) || !Array.isArray(data.records)) throw new Error('Invalid');
+          state.students = data.students;
+          state.records = data.records;
+          if (Array.isArray(data.items)) state.items = data.items;
+          if (Array.isArray(data.places)) state.places = data.places;
+          if ('teacherPassword' in data) state.teacherPassword = data.teacherPassword || null;
+          if ('teacherPasswordHint' in data) state.teacherPasswordHint = data.teacherPasswordHint || '';
+          await idbClear('students'); await idbClear('records');
+          for (const s of state.students) await saveStudentData(s);
+          for (const r of state.records) await saveRecordData(r);
+          await saveSettingsData();
+          showToast('バックアップから復元しました！', false);
+          renderTeacherCurrentTab();
+        } catch (err) {
+          showToast('JSONファイルの読み込みに失敗しました', false);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    };
+
+    window.exportRecordsCSV = function() {
+      const header = ['児童名', 'もちもの', 'ばしょ', '状態', '記録日時', '完了日時'];
+      const rows = state.records.map(r => {
+        const stu = state.students.find(s => s.id === r.studentId);
+        return [
+          stu ? stu.name : '不明',
+          r.itemName,
+          r.placeName,
+          r.status === 'active' ? 'いまある' : 'とったよ',
+          new Date(r.createdAt).toLocaleString('ja-JP'),
+          r.takenAt ? new Date(r.takenAt).toLocaleString('ja-JP') : ''
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+      });
+      const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `oitayo-memo-records-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    window.confirmResetAllData = function() {
+      openConfirmModal('全データ初期化', 'すべての児童・記録・スタンプ・パスワード設定を消去して初期サンプルに戻します。よろしいですか？', async () => {
+        await idbClear('students'); await idbClear('records'); await idbClear('settings');
+        state.items = [...DEFAULT_ITEMS];
+        state.places = [...DEFAULT_PLACES];
+        state.students = [...SAMPLE_STUDENTS];
+        state.records = [...SAMPLE_RECORDS];
+        state.teacherPassword = null;
+        state.teacherPasswordHint = '';
+        await saveSettingsData();
+        for (const s of state.students) await saveStudentData(s);
+        for (const r of state.records) await saveRecordData(r);
+        showToast('全データを初期化しました', false);
+        window.goHome();
+      });
+    };
+
+    // ==========================================
+    // 10. モーダル・トースト・ユーティリティ
+    // ==========================================
+    window.openPhotoModal = function(src) {
+      document.getElementById('modal-photo-img').src = src;
+      document.getElementById('modal-photo').classList.remove('hidden');
+    };
+
+    window.closeModal = function(id) {
+      document.getElementById(id).classList.add('hidden');
+    };
+
+    function openConfirmModal(title, msg, onOk) {
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-msg').textContent = msg;
+      const okBtn = document.getElementById('confirm-modal-ok');
+      const newBtn = okBtn.cloneNode(true);
+      okBtn.parentNode.replaceChild(newBtn, okBtn);
+      newBtn.addEventListener('click', async () => {
+        window.closeModal('modal-confirm');
+        await onOk();
+      });
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    }
+
+    function showToast(msg, showUndo = false) {
+      document.getElementById('toast-message').textContent = msg;
+      document.getElementById('toast-undo-btn').classList.toggle('hidden', !showUndo);
+      document.getElementById('toast-container').classList.remove('hidden');
+      if (state.toastTimer) clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(hideToast, 8000); // 誤タップ対策で8秒間表示
+    }
+
+    function hideToast() {
+      document.getElementById('toast-container').classList.add('hidden');
+      if (state.toastTimer) { clearTimeout(state.toastTimer); state.toastTimer = null; }
+    }
+
+    function formatFriendlyTime(ts) {
+      const d = new Date(ts);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const target = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      const diff = Math.round((today - target) / 86400000);
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      if (diff === 0) return `きょう ${hh}:${mm}`;
+      if (diff === 1) return `きのう ${hh}:${mm}`;
+      return `${d.getMonth() + 1}/${d.getDate()} ${hh}:${mm}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    // ==========================================
+    // 11. 初期化・イベント登録
+    // ==========================================
+    async function boot() {
+      populateAvatarAndColorSelects();
+      await initStorage();
+      renderHomeStudents();
+
+      // 児童ステップ1〜3のイベント
+      document.getElementById('custom-item-input').addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        if (val) { state.draft.itemId = 'item-other'; state.draft.itemName = val; state.draft.itemIcon = '✨'; renderItemGrid(); }
+        else if (state.draft.itemId === 'item-other') state.draft.itemName = '';
+        validateStep1();
+      });
+      document.getElementById('to-step-2-btn').addEventListener('click', () => {
+        document.getElementById('selected-item-badge').textContent = `${state.draft.itemIcon} ${state.draft.itemName}`;
+        updateStepUI(2);
+        window.speakText('ステップ2。どこに おいたか えらんでね');
+      });
+      document.getElementById('custom-place-input').addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        if (val) { state.draft.placeId = 'place-other'; state.draft.placeName = val; state.draft.placeIcon = '📍'; renderPlaceGrid(); }
+        else if (state.draft.placeId === 'place-other') state.draft.placeName = '';
+        validateStep2();
+      });
+      document.getElementById('back-to-step-1-btn').addEventListener('click', () => updateStepUI(1));
+      document.getElementById('to-step-3-btn').addEventListener('click', prepareConfirmStep);
+      document.getElementById('back-to-step-2-btn').addEventListener('click', () => updateStepUI(2));
+      document.getElementById('speak-confirm-btn').addEventListener('click', () => window.speakText(`${state.draft.itemName} を ${state.draft.placeName} に おいたよ`, true));
+      document.getElementById('photo-input').addEventListener('change', handlePhotoUpload);
+      document.getElementById('photo-clear-btn').addEventListener('click', () => {
+        state.draft.photo = null;
+        document.getElementById('photo-input').value = '';
+        document.getElementById('photo-preview-container').classList.add('hidden');
+        document.getElementById('photo-clear-btn').classList.add('hidden');
+      });
+      document.getElementById('save-record-btn').addEventListener('click', saveNewStudentRecord);
+      document.getElementById('record-another-btn').addEventListener('click', resetDraft);
+      document.getElementById('go-to-list-btn').addEventListener('click', () => { resetDraft(); window.switchStudentTab('list'); });
+
+      // 児童検索・スタンプページ
+      const sSearch = document.getElementById('student-search-input');
+      const sClear = document.getElementById('student-search-clear');
+      sSearch.addEventListener('input', (e) => {
+        state.studentSearch = e.target.value;
+        sClear.classList.toggle('hidden', !state.studentSearch);
+        renderStudentRecordsList();
+      });
+      sClear.addEventListener('click', () => {
+        state.studentSearch = ''; sSearch.value = ''; sClear.classList.add('hidden'); renderStudentRecordsList();
+      });
+      document.getElementById('stamp-prev-page').addEventListener('click', () => { if (state.stampPage > 1) { state.stampPage--; renderStudentStampSheet(); } });
+      document.getElementById('stamp-next-page').addEventListener('click', () => { state.stampPage++; renderStudentStampSheet(); });
+
+      // トーストUndo
+      document.getElementById('toast-undo-btn').addEventListener('click', undoTakenRecord);
+
+      // 先生ダッシュボード検索
+      ['teacher-search-input', 'teacher-filter-student', 'teacher-filter-place'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderTeacherRecordsList);
+        document.getElementById(id).addEventListener('change', renderTeacherRecordsList);
+      });
+
+      // ロック解除モーダル：Enterキー対応
+      ['lock-quiz-answer', 'lock-password-input'].forEach(id => {
+        document.getElementById(id).addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') window.verifyTeacherLock();
+        });
+      });
+
+      // 救済措置：3秒間長押しでパスワードを初期設定（かけ算クイズ）に戻す
+      const lpBtn = document.getElementById('lock-longpress-reset-btn');
+      const lpBar = document.getElementById('lock-longpress-bar');
+      let lpTimer = null;
+      let lpStart = 0;
+      const LP_DURATION = 3000;
+
+      const cancelLongPress = () => {
+        if (lpTimer) { clearInterval(lpTimer); lpTimer = null; }
+        lpBar.style.width = '0%';
+      };
+
+      const startLongPress = (e) => {
+        e.preventDefault();
+        cancelLongPress();
+        lpStart = Date.now();
+        lpTimer = setInterval(async () => {
+          const elapsed = Date.now() - lpStart;
+          const pct = Math.min(100, (elapsed / LP_DURATION) * 100);
+          lpBar.style.width = `${pct}%`;
+          if (elapsed >= LP_DURATION) {
+            cancelLongPress();
+            state.teacherPassword = null;
+            state.teacherPasswordHint = '';
+            await saveSettingsData();
+            showToast('パスワードを初期設定（かけ算クイズ）に戻しました', false);
+            window.openTeacherLockModal();
+          }
+        }, 40);
+      };
+
+      lpBtn.addEventListener('pointerdown', startLongPress);
+      lpBtn.addEventListener('pointerup', cancelLongPress);
+      lpBtn.addEventListener('pointerleave', cancelLongPress);
+      lpBtn.addEventListener('pointercancel', cancelLongPress);
+    }
+
+    window.addEventListener('DOMContentLoaded', boot);
+  </script>
+</body>
+</html>
