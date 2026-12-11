@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1565C0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="おいたよメモ">
+  <link id="pwa-manifest-link" rel="manifest" href="">
+  <link id="pwa-apple-icon" rel="apple-touch-icon" href="">
   <title>おいたよメモ（がっこうばん）</title>
   <style>
     /* =========================================================
@@ -907,13 +913,16 @@
     <header id="student-header" class="header" style="border-bottom-width:4px;">
       <div class="header-inner">
         <div class="brand">
-          <button type="button" class="btn btn-gray" onclick="goHome()" style="padding:8px 12px;">
+          <button id="btn-student-back-home" type="button" class="btn btn-gray" onclick="goHome()" style="padding:8px 12px;">
             ← もどる
           </button>
           <div id="student-header-avatar" class="avatar-sm">🦁</div>
           <div>
             <h1 id="student-header-name" class="brand-title">たろう の メモ</h1>
-            <span class="save-badge">✓ ほぞんずみ</span>
+            <div class="row" style="gap:6px;">
+              <span class="save-badge">✓ ほぞんずみ</span>
+              <span id="student-fixed-badge" class="count-pill hidden" style="padding:2px 8px; font-size:11px; background:var(--blue-light); color:var(--blue-dark);">🔒 1人1台せんよう</span>
+            </div>
           </div>
         </div>
         <div class="header-actions">
@@ -924,6 +933,10 @@
           <button type="button" class="btn btn-gray quiet-btn" onclick="toggleQuietMode()">
             <span class="quiet-icon">🌙</span>
             <span class="quiet-text">しずか OFF</span>
+          </button>
+          <button id="btn-student-teacher" type="button" class="btn btn-blue-soft hidden" onclick="openTeacherLockModal()">
+            <span>👩‍🏫</span>
+            <span>せんせい</span>
           </button>
         </div>
       </div>
@@ -1088,7 +1101,7 @@
         <div id="kaeri-done-card" class="card hidden" style="text-align:center; border:4px solid var(--green); background:var(--green-light); padding:32px 18px;">
           <div style="font-size:64px;">🎉</div>
           <h2 style="margin:8px 0; font-size:24px; font-weight:900; color:var(--green-dark);">かえりじたく かんりょう！</h2>
-          <p style="margin:0; font-size:16px; font-weight:800;">わすれもの なし！気をつけて かえってね！</p>
+          <p style="margin:0; font-size:16px; font-weight:800;">わすれもの なし！きをつけて かえってね！</p>
         </div>
       </section>
 
@@ -1147,7 +1160,7 @@
             <span class="save-badge">✓ ほぞんずみ</span>
           </div>
         </div>
-        <button type="button" class="btn btn-white" onclick="goHome()">🏠 ホームへ もどる</button>
+        <button id="btn-teacher-exit" type="button" class="btn btn-white" onclick="goHome()">🏠 ホームへ もどる</button>
       </div>
     </header>
 
@@ -1249,7 +1262,58 @@
 
       <!-- 先生タブ4：データ・せってい -->
       <section id="ttab-data" class="stack hidden">
-        <!-- 最上部：パスワード設定 -->
+        <!-- 📱 1人1台 固定モード設定 -->
+        <div class="card stack" style="border-color:var(--green);">
+          <div class="row-between">
+            <h2 style="margin:0; font-size:20px; font-weight:900;">📱 1人1台 固定モード（ホーム画面スキップ）</h2>
+            <span id="fixed-mode-badge" class="count-pill" style="background:var(--bg-warm); color:var(--ink);">
+              👥 共用モード（ホーム画面を表示）
+            </span>
+          </div>
+          <p style="margin:0; font-size:14px; font-weight:700; color:var(--sub-ink);">
+            児童1人につき1台の端末を使う場合、特定の児童を固定すると起動時に「だれが つかう？」画面をスキップして直接その子のメモが開きます。
+          </p>
+          <div class="stack-sm" style="background:var(--bg-cream); padding:14px; border-radius:16px; border:1px solid var(--border-soft);">
+            <label for="fixed-student-select" style="font-size:14px; font-weight:800;">この端末を使う児童の選択</label>
+            <div class="row">
+              <select id="fixed-student-select" class="select" style="flex:1; min-width:200px;"></select>
+              <button type="button" class="btn btn-green" onclick="saveFixedStudentSetting()">この設定を保存する</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 💻 Chromebookの画面下へのアイコン固定（PWA対応） -->
+        <div class="card stack" style="border-color:var(--teal);">
+          <div class="row-between">
+            <h2 style="margin:0; font-size:20px; font-weight:900;">💻 Chromebookの画面下へのアイコン固定（PWA）</h2>
+            <span id="pwa-status-badge" class="count-pill" style="background:var(--teal-light); color:var(--teal);">
+              🌐 ブラウザ表示中
+            </span>
+          </div>
+          <p style="margin:0; font-size:14px; font-weight:700; color:var(--sub-ink);">
+            アプリとして端末に追加し、Chromebookの画面下（シェルフ）に固定すると、児童が1タップで迷わず開けます。
+          </p>
+
+          <div id="pwa-install-action-area" class="hidden">
+            <button id="btn-pwa-install" type="button" class="btn btn-blue btn-lg btn-full" onclick="triggerPWAInstall()">
+              ⬇️ この端末にアプリとしてインストールする
+            </button>
+          </div>
+
+          <div class="stack-sm" style="background:var(--bg-cream); padding:14px; border-radius:16px; border:1px solid var(--border-soft); font-size:14px;">
+            <div style="font-weight:900; color:var(--ink);">📌 Chromebook 画面下（シェルフ）への固定手順</div>
+            <ol style="margin:4px 0 0; padding-left:20px; font-weight:700; color:var(--sub-ink); line-height:1.7;">
+              <li>Chromeブラウザ右上の <strong>「︙」（メニュー）</strong> をクリックします。</li>
+              <li><strong>「保存して共有」</strong> ＞ <strong>「ページをアプリとしてインストール」</strong>（または「ショートカットを作成」で「ウィンドウとして開く」にチェック）を選びます。</li>
+              <li>画面下（シェルフ）に表示された <strong>「おいたよメモ」アイコン</strong> を右クリック（2本指タップ）し、<strong>「固定」</strong> を選ぶとずっと画面下に残ります。</li>
+            </ol>
+            <p style="margin:4px 0 0; font-size:12px; font-weight:700; color:var(--orange-dark);">
+              ※Googleドライブのリンクや校内サーバー（https://〜）から開くと、自動インストール機能やオフラインキャッシュが最も安定して動作します。
+            </p>
+          </div>
+        </div>
+
+        <!-- パスワード設定 -->
         <div class="card stack" style="border-color:var(--blue);">
           <div class="row-between">
             <h2 style="margin:0; font-size:20px; font-weight:900;">🔐 せんせい画面のパスワード設定</h2>
@@ -1520,6 +1584,7 @@
       quietMode: false,
       teacherPassword: null,
       teacherPasswordHint: '',
+      fixedStudentId: null,
       // UI状態
       screen: 'home',
       currentStudentId: null,
@@ -1531,40 +1596,85 @@
       studentPlaceFilter: 'ALL',
       stampPage: 1,
       lastUndoAction: null, // { type: 'taken'|'quickAdd', recordId, studentId }
+      isQuickCooling: false,
       kaeriInitialCount: 0,
       targetPlacePhotoId: null,
-      toastTimer: null,
       lockAnswer: 56,
-      storageEngine: 'IndexedDB'
+      toastTimer: null,
+      storageEngine: 'IndexedDB',
+      deferredInstallPrompt: null
     };
 
     // =========================================================
-    // 3. 堅牢な自動保存エンジン（IndexedDB ＋ localStorage フォールバック）
+    // 3. 永続化ストレージ（IndexedDB + localStorage フォールバック）
     // =========================================================
-    const IDB_NAME = 'OitayoMemoStandaloneDB';
-    const LS_KEY = 'oitayo_memo_standalone_v1';
-    let idb = null;
+    const DB_NAME = 'OitayoMemoStandaloneDB';
+    const DB_STORE = 'appState';
+    const LS_KEY = 'oitayo_memo_standalone_v2';
+    let dbInstance = null;
 
-    function openIDB() {
-      return new Promise((resolve, reject) => {
-        if (!('indexedDB' in window)) { reject(new Error('No IndexedDB')); return; }
+    function openDatabase() {
+      return new Promise((resolve) => {
+        if (!('indexedDB' in window)) {
+          state.storageEngine = 'localStorage';
+          resolve(null);
+          return;
+        }
         try {
-          const req = indexedDB.open(IDB_NAME, 1);
+          const req = indexedDB.open(DB_NAME, 1);
           req.onupgradeneeded = (e) => {
             const db = e.target.result;
-            if (!db.objectStoreNames.contains('app')) db.createObjectStore('app', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains(DB_STORE)) {
+              db.createObjectStore(DB_STORE, { keyPath: 'id' });
+            }
           };
-          req.onsuccess = (e) => { idb = e.target.result; resolve(idb); };
-          req.onerror = (e) => reject(e.target.error);
+          req.onsuccess = (e) => {
+            dbInstance = e.target.result;
+            state.storageEngine = 'IndexedDB + localStorage';
+            resolve(dbInstance);
+          };
+          req.onerror = () => {
+            state.storageEngine = 'localStorage';
+            resolve(null);
+          };
         } catch (err) {
-          reject(err);
+          state.storageEngine = 'localStorage';
+          resolve(null);
         }
       });
     }
 
-    function setSaveStatus(mode) {
+    function readFromIDB() {
+      return new Promise((resolve) => {
+        if (!dbInstance) { resolve(null); return; }
+        try {
+          const tx = dbInstance.transaction(DB_STORE, 'readonly');
+          const req = tx.objectStore(DB_STORE).get('singleton');
+          req.onsuccess = () => resolve(req.result ? req.result.data : null);
+          req.onerror = () => resolve(null);
+        } catch (err) {
+          resolve(null);
+        }
+      });
+    }
+
+    function writeToIDB(payload) {
+      return new Promise((resolve) => {
+        if (!dbInstance) { resolve(); return; }
+        try {
+          const tx = dbInstance.transaction(DB_STORE, 'readwrite');
+          tx.objectStore(DB_STORE).put({ id: 'singleton', data: payload });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (err) {
+          resolve();
+        }
+      });
+    }
+
+    function updateSaveBadges(saving) {
       document.querySelectorAll('.save-badge').forEach(el => {
-        if (mode === 'saving') {
+        if (saving) {
           el.textContent = '⏳ ほぞんちゅう…';
           el.classList.add('saving');
         } else {
@@ -1572,16 +1682,15 @@
           el.classList.remove('saving');
         }
       });
-      const info = document.getElementById('storage-engine-info');
-      if (info) {
-        info.textContent = `現在の保存先：${state.storageEngine}（この端末の中に自動保存されます。オフラインでもアプリを閉じてもデータは消えません）`;
+      const infoEl = document.getElementById('storage-engine-info');
+      if (infoEl) {
+        infoEl.textContent = `保存方式：${state.storageEngine}（アプリを閉じても自動で記録が保持されます）`;
       }
     }
 
     async function persistAll() {
-      setSaveStatus('saving');
+      updateSaveBadges(true);
       const payload = {
-        id: 'root',
         students: state.students,
         records: state.records,
         items: state.items,
@@ -1590,57 +1699,30 @@
         quietMode: state.quietMode,
         teacherPassword: state.teacherPassword,
         teacherPasswordHint: state.teacherPasswordHint,
-        updatedAt: Date.now()
+        fixedStudentId: state.fixedStudentId
       };
-
-      // IndexedDB 優先保存
-      if (idb) {
-        try {
-          await new Promise((resolve, reject) => {
-            const tx = idb.transaction('app', 'readwrite');
-            tx.objectStore('app').put(payload);
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-          });
-          setSaveStatus('saved');
-          return;
-        } catch (e) {
-          console.warn('IndexedDB write failed, falling back to localStorage:', e);
-        }
-      }
-
-      // localStorage フォールバック
       try {
         localStorage.setItem(LS_KEY, JSON.stringify(payload));
-        state.storageEngine = 'localStorage';
       } catch (e) {
-        console.warn('localStorage write failed:', e);
+        console.warn('localStorage write skipped:', e);
       }
-      setSaveStatus('saved');
+      await writeToIDB(payload);
+      setTimeout(() => updateSaveBadges(false), 180);
     }
 
-    async function loadAll() {
-      let data = null;
-      try {
-        await openIDB();
-        data = await new Promise((resolve, reject) => {
-          const tx = idb.transaction('app', 'readonly');
-          const req = tx.objectStore('app').get('root');
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => reject(req.error);
-        });
-        state.storageEngine = 'IndexedDB';
-      } catch (e) {
-        state.storageEngine = 'localStorage';
+    async function loadAllData() {
+      await openDatabase();
+      let saved = await readFromIDB();
+      if (!saved) {
         try {
           const raw = localStorage.getItem(LS_KEY);
-          if (raw) data = JSON.parse(raw);
-        } catch (err) {
-          console.warn('localStorage read failed:', err);
+          if (raw) saved = JSON.parse(raw);
+        } catch (e) {
+          console.warn('localStorage read skipped:', e);
         }
       }
 
-      if (!data) {
+      if (!saved) {
         state.students = JSON.parse(JSON.stringify(SAMPLE_STUDENTS));
         state.records = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
         state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
@@ -1649,23 +1731,157 @@
         state.quietMode = false;
         state.teacherPassword = null;
         state.teacherPasswordHint = '';
+        state.fixedStudentId = null;
         await persistAll();
       } else {
-        state.students = Array.isArray(data.students) ? data.students : [];
-        state.records = Array.isArray(data.records) ? data.records : [];
-        state.items = Array.isArray(data.items) ? data.items : JSON.parse(JSON.stringify(DEFAULT_ITEMS));
-        state.places = Array.isArray(data.places) ? data.places : JSON.parse(JSON.stringify(DEFAULT_PLACES));
-        state.quickPresets = Array.isArray(data.quickPresets) ? data.quickPresets : JSON.parse(JSON.stringify(DEFAULT_QUICK_PRESETS));
-        state.quietMode = Boolean(data.quietMode);
-        state.teacherPassword = data.teacherPassword || null;
-        state.teacherPasswordHint = data.teacherPasswordHint || '';
+        state.students = Array.isArray(saved.students) ? saved.students : JSON.parse(JSON.stringify(SAMPLE_STUDENTS));
+        state.records = Array.isArray(saved.records) ? saved.records : [];
+        state.items = Array.isArray(saved.items) && saved.items.length ? saved.items : JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        state.places = Array.isArray(saved.places) && saved.places.length ? saved.places : JSON.parse(JSON.stringify(DEFAULT_PLACES));
+        state.quickPresets = Array.isArray(saved.quickPresets) ? saved.quickPresets : JSON.parse(JSON.stringify(DEFAULT_QUICK_PRESETS));
+        state.quietMode = Boolean(saved.quietMode);
+        state.teacherPassword = saved.teacherPassword || null;
+        state.teacherPasswordHint = saved.teacherPasswordHint || '';
+        state.fixedStudentId = saved.fixedStudentId || null;
       }
+
+      // 固定先の児童が存在しない場合は安全に解除
+      if (state.fixedStudentId && !state.students.some(s => s.id === state.fixedStudentId)) {
+        state.fixedStudentId = null;
+        await persistAll();
+      }
+
       applyQuietModeUI();
-      setSaveStatus('saved');
+      updateSaveBadges(false);
     }
 
     // =========================================================
-    // 4. 音声読み上げ（Web Speech API・デフォルトOFF）
+    // 3.5. PWA（Chromebookシェルフ固定・動的アイコン＆マニフェスト）
+    // =========================================================
+    function generateAppIconDataUrl(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // 背景（UDブルーの角丸スクエア）
+      const r = Math.round(size * 0.22);
+      ctx.fillStyle = '#1565C0';
+      ctx.beginPath();
+      ctx.moveTo(r, 0);
+      ctx.lineTo(size - r, 0);
+      ctx.quadraticCurveTo(size, 0, size, r);
+      ctx.lineTo(size, size - r);
+      ctx.quadraticCurveTo(size, size, size - r, size);
+      ctx.lineTo(r, size);
+      ctx.quadraticCurveTo(0, size, 0, size - r);
+      ctx.lineTo(0, r);
+      ctx.quadraticCurveTo(0, 0, r, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // 内側のクリーム色カード
+      const pad = Math.round(size * 0.10);
+      const innerR = Math.round(size * 0.16);
+      ctx.fillStyle = '#FFFDF7';
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(pad, pad, size - pad * 2, size - pad * 2, innerR) : ctx.fillRect(pad, pad, size - pad * 2, size - pad * 2);
+      ctx.fill();
+
+      // 中央絵文字（ランドセル）
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `${Math.round(size * 0.44)}px sans-serif`;
+      ctx.fillText('🎒', size / 2, size * 0.46);
+
+      // 下部ラベル
+      ctx.fillStyle = '#1565C0';
+      ctx.font = `900 ${Math.round(size * 0.13)}px sans-serif`;
+      ctx.fillText('おいたよ', size / 2, size * 0.79);
+
+      return canvas.toDataURL('image/png');
+    }
+
+    function initPWA() {
+      try {
+        const icon192 = generateAppIconDataUrl(192);
+        const icon512 = generateAppIconDataUrl(512);
+
+        const appleLink = document.getElementById('pwa-apple-icon');
+        if (appleLink) appleLink.href = icon192;
+
+        const manifestObj = {
+          name: 'おいたよメモ（がっこうばん）',
+          short_name: 'おいたよメモ',
+          description: '学校生活の持ち物の置き場所をかんたんに記録・確認できるUDメモアプリ',
+          start_url: window.location.href,
+          display: 'standalone',
+          background_color: '#FFFDF7',
+          theme_color: '#1565C0',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.getElementById('pwa-manifest-link');
+        if (manifestLink) manifestLink.href = manifestUrl;
+      } catch (e) {
+        console.warn('PWA manifest init skipped:', e);
+      }
+
+      // Chromebook / Chrome のインストールプロンプト捕捉
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        state.deferredInstallPrompt = e;
+        updatePWAStatusUI();
+      });
+
+      window.addEventListener('appinstalled', () => {
+        state.deferredInstallPrompt = null;
+        updatePWAStatusUI();
+        showToast('「おいたよメモ」をアプリとしてインストールしました！', false);
+      });
+
+      updatePWAStatusUI();
+    }
+
+    function updatePWAStatusUI() {
+      const badge = document.getElementById('pwa-status-badge');
+      const actionArea = document.getElementById('pwa-install-action-area');
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+      if (badge) {
+        if (isStandalone) {
+          badge.textContent = '✅ アプリとして起動中';
+          badge.style.background = 'var(--green-light)';
+          badge.style.color = 'var(--green-dark)';
+        } else {
+          badge.textContent = '🌐 ブラウザ表示中';
+          badge.style.background = 'var(--teal-light)';
+          badge.style.color = 'var(--teal)';
+        }
+      }
+
+      if (actionArea) {
+        actionArea.classList.toggle('hidden', !state.deferredInstallPrompt || isStandalone);
+      }
+    }
+
+    async function triggerPWAInstall() {
+      if (!state.deferredInstallPrompt) return;
+      state.deferredInstallPrompt.prompt();
+      const choice = await state.deferredInstallPrompt.userChoice;
+      if (choice && choice.outcome === 'accepted') {
+        state.deferredInstallPrompt = null;
+        updatePWAStatusUI();
+      }
+    }
+
+    // =========================================================
+    // 4. 音声読み上げ（TTS）＆ しずかモード
     // =========================================================
     function speakText(text, force = false) {
       if (!state.ttsEnabled && !force) return;
@@ -1677,25 +1893,51 @@
         u.rate = 0.92;
         u.pitch = 1.05;
         window.speechSynthesis.speak(u);
-      } catch (e) {}
+      } catch (e) {
+        console.warn('TTS skipped:', e);
+      }
     }
 
     function toggleTTS() {
       state.ttsEnabled = !state.ttsEnabled;
       document.querySelectorAll('.tts-btn').forEach(btn => {
-        btn.className = state.ttsEnabled ? 'btn btn-blue-soft tts-btn' : 'btn btn-gray tts-btn';
-        btn.querySelector('.tts-icon').textContent = state.ttsEnabled ? '🔊' : '🔇';
-        btn.querySelector('.tts-text').textContent = state.ttsEnabled ? 'よみあげ ON' : 'よみあげ OFF';
+        const icon = btn.querySelector('.tts-icon');
+        const txt = btn.querySelector('.tts-text');
+        if (state.ttsEnabled) {
+          btn.classList.remove('btn-gray');
+          btn.classList.add('btn-blue-soft');
+          if (icon) icon.textContent = '🔊';
+          if (txt) txt.textContent = 'よみあげ ON';
+        } else {
+          btn.classList.remove('btn-blue-soft');
+          btn.classList.add('btn-gray');
+          if (icon) icon.textContent = '🔇';
+          if (txt) txt.textContent = 'よみあげ OFF';
+        }
       });
-      if (state.ttsEnabled) speakText('よみあげを オンに したよ', true);
-      else if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (state.ttsEnabled) {
+        speakText('よみあげを オンに したよ', true);
+      } else if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
     }
 
     function applyQuietModeUI() {
       document.body.classList.toggle('quiet-mode', state.quietMode);
       document.querySelectorAll('.quiet-btn').forEach(btn => {
-        btn.className = state.quietMode ? 'btn btn-blue-soft quiet-btn' : 'btn btn-gray quiet-btn';
-        btn.querySelector('.quiet-text').textContent = state.quietMode ? 'しずか ON' : 'しずか OFF';
+        const icon = btn.querySelector('.quiet-icon');
+        const txt = btn.querySelector('.quiet-text');
+        if (state.quietMode) {
+          btn.classList.remove('btn-gray');
+          btn.classList.add('btn-green-soft');
+          if (icon) icon.textContent = '🌿';
+          if (txt) txt.textContent = 'しずか ON';
+        } else {
+          btn.classList.remove('btn-green-soft');
+          btn.classList.add('btn-gray');
+          if (icon) icon.textContent = '🌙';
+          if (txt) txt.textContent = 'しずか OFF';
+        }
       });
     }
 
@@ -1703,56 +1945,81 @@
       state.quietMode = !state.quietMode;
       applyQuietModeUI();
       await persistAll();
-      showToast(state.quietMode ? 'しずかモードを オンに したよ' : 'しずかモードを オフに したよ', false);
+      speakText(state.quietMode ? 'しずかモードを オンに したよ' : 'しずかモードを オフに したよ');
     }
 
-    // 場所名から登録済みの実物写真を取得するヘルパー
-    function getPlacePhotoByName(placeName) {
-      const p = state.places.find(x => x.name === placeName && x.photo);
-      return p ? p.photo : null;
-    }
-
-    // 画面切り替え（ホーム / 児童 / 先生）
+    // =========================================================
+    // 5. 画面遷移・児童選択ホーム
+    // =========================================================
     function showScreen(name) {
       state.screen = name;
-      ['home', 'student', 'teacher'].forEach(s => {
-        document.getElementById(`screen-${s}`).classList.toggle('hidden', s !== name);
-      });
+      document.getElementById('screen-home').classList.toggle('hidden', name !== 'home');
+      document.getElementById('screen-student').classList.toggle('hidden', name !== 'student');
+      document.getElementById('screen-teacher').classList.toggle('hidden', name !== 'teacher');
       window.scrollTo({ top: 0, behavior: state.quietMode ? 'auto' : 'smooth' });
     }
 
     function goHome() {
+      // 1人1台固定モードが有効な場合はホーム画面へ戻らず固定児童の画面へ遷移
+      if (state.fixedStudentId) {
+        const fixedStu = state.students.find(s => s.id === state.fixedStudentId);
+        if (fixedStu) {
+          enterStudent(fixedStu.id);
+          return;
+        }
+        state.fixedStudentId = null;
+      }
       state.currentStudentId = null;
+      updateNavigationModeUI();
       showScreen('home');
-      renderHome();
+      renderHomeStudents();
       speakText('だれが つかうか えらんでね');
     }
 
-    function renderHome() {
+    function updateNavigationModeUI() {
+      const fixedStu = state.fixedStudentId ? state.students.find(s => s.id === state.fixedStudentId) : null;
+      const isFixed = Boolean(fixedStu);
+
+      const backBtn = document.getElementById('btn-student-back-home');
+      const fixedBadge = document.getElementById('student-fixed-badge');
+      const stuTeacherBtn = document.getElementById('btn-student-teacher');
+      const teacherExitBtn = document.getElementById('btn-teacher-exit');
+
+      if (backBtn) backBtn.classList.toggle('hidden', isFixed);
+      if (fixedBadge) fixedBadge.classList.toggle('hidden', !isFixed);
+      if (stuTeacherBtn) stuTeacherBtn.classList.toggle('hidden', !isFixed);
+      if (teacherExitBtn) {
+        teacherExitBtn.textContent = isFixed ? `🎒 ${fixedStu.name} の メモへ もどる` : '🏠 ホームへ もどる';
+      }
+    }
+
+    function renderHomeStudents() {
       const grid = document.getElementById('home-student-grid');
       const empty = document.getElementById('home-empty');
       grid.innerHTML = '';
 
-      if (state.students.length === 0) {
+      const list = [...state.students].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      if (list.length === 0) {
         empty.classList.remove('hidden');
         return;
       }
       empty.classList.add('hidden');
 
-      state.students.forEach(stu => {
-        const th = THEMES[stu.color] || THEMES.blue;
+      list.forEach(stu => {
+        const theme = THEMES[stu.color] || THEMES.blue;
         const activeCount = state.records.filter(r => r.studentId === stu.id && r.status === 'active').length;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'student-card';
-        btn.style.borderColor = th.border;
-        btn.innerHTML = `
-          <div class="avatar-box" style="background:${th.bg};">${stu.avatar}</div>
-          <div class="student-name">${esc(stu.name)}</div>
-          <div class="count-pill" style="background:${th.bg}; color:${th.text};">いま ${activeCount}こ</div>
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'student-card';
+        card.style.borderColor = theme.border;
+        card.innerHTML = `
+          <div class="avatar-box" style="background:${theme.bg};">${stu.avatar}</div>
+          <div class="student-name">${escapeHtml(stu.name)}</div>
+          <span class="count-pill" style="background:${theme.bg}; color:${theme.text};">いま ${activeCount}こ</span>
         `;
-        btn.onclick = () => enterStudent(stu.id);
-        grid.appendChild(btn);
+        card.onclick = () => enterStudent(stu.id);
+        grid.appendChild(card);
       });
     }
 
@@ -1764,14 +2031,15 @@
       state.studentPlaceFilter = 'ALL';
       state.stampPage = Math.max(1, Math.ceil((stu.stamps || 0) / 10));
 
-      const th = THEMES[stu.color] || THEMES.blue;
-      document.getElementById('student-header').style.borderBottomColor = th.border;
+      const theme = THEMES[stu.color] || THEMES.blue;
+      const header = document.getElementById('student-header');
+      header.style.borderBottomColor = theme.border;
       const av = document.getElementById('student-header-avatar');
       av.textContent = stu.avatar;
-      av.style.background = th.bg;
-      av.style.border = `2px solid ${th.border}`;
+      av.style.background = theme.bg;
       document.getElementById('student-header-name').textContent = `${stu.name} の メモ`;
 
+      updateNavigationModeUI();
       resetDraft();
       showScreen('student');
       switchStudentTab('record');
@@ -1779,7 +2047,7 @@
     }
 
     // =========================================================
-    // 6. 児童個人画面（3タブ）
+    // 6. 児童個人画面（4タブ）
     // =========================================================
     function switchStudentTab(tab) {
       state.studentTab = tab;
@@ -1787,15 +2055,22 @@
         document.getElementById(`stab-${t}`).classList.toggle('hidden', t !== tab);
         document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
       });
-      if (tab === 'record') { renderQuickPresets(); renderItemChoices(); renderPlaceChoices(); }
-      else if (tab === 'list') { renderStudentPlaceFilters(); renderStudentRecords(); }
-      else if (tab === 'kaeri') {
-        const activeCnt = state.records.filter(r => r.studentId === state.currentStudentId && r.status === 'active').length;
-        state.kaeriInitialCount = Math.max(activeCnt, state.kaeriInitialCount || 0);
-        if (activeCnt === 0) state.kaeriInitialCount = 0;
+
+      if (tab === 'record') {
+        renderQuickPresets();
+        renderItemChoices();
+        renderPlaceChoices();
+      } else if (tab === 'list') {
+        document.getElementById('student-search-input').value = state.studentSearch;
+        renderStudentPlaceFilters();
+        renderStudentRecords();
+      } else if (tab === 'kaeri') {
+        const activeNow = state.records.filter(r => r.studentId === state.currentStudentId && r.status === 'active').length;
+        state.kaeriInitialCount = activeNow;
         renderKaeriList();
+      } else if (tab === 'stamp') {
+        renderStampSheet();
       }
-      else if (tab === 'stamp') { renderStampSheet(); }
       window.scrollTo({ top: 0, behavior: state.quietMode ? 'auto' : 'smooth' });
     }
 
@@ -1803,19 +2078,22 @@
     function renderQuickPresets() {
       const card = document.getElementById('quick-presets-card');
       const grid = document.getElementById('quick-presets-grid');
+      grid.innerHTML = '';
+
       if (!state.quickPresets || state.quickPresets.length === 0) {
         card.classList.add('hidden');
         return;
       }
       card.classList.remove('hidden');
-      grid.innerHTML = '';
+
       state.quickPresets.forEach(q => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'quick-btn';
         btn.innerHTML = `
-          <div style="font-size:22px; line-height:1;">${q.itemIcon} ➔ ${q.placeIcon}</div>
-          <div style="font-size:13px; font-weight:900; line-height:1.25;">${esc(q.itemName)}<br><span style="color:var(--green-dark);">→ ${esc(q.placeName)}</span></div>
+          <div style="font-size:26px; line-height:1.1;">${q.itemIcon} ➔ ${q.placeIcon}</div>
+          <div style="font-size:15px; font-weight:900; color:var(--ink);">${escapeHtml(q.itemName)}</div>
+          <div style="font-size:12px; font-weight:800; color:var(--green-dark);">${escapeHtml(q.placeName)}</div>
         `;
         btn.onclick = () => executeQuickRecord(q);
         grid.appendChild(btn);
@@ -1823,29 +2101,53 @@
     }
 
     async function executeQuickRecord(q) {
+      if (state.isQuickCooling) return;
       const stu = state.students.find(s => s.id === state.currentStudentId);
       if (!stu) return;
-      const rec = {
-        id: 'rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-        studentId: stu.id,
-        itemName: q.itemName,
-        itemIcon: q.itemIcon,
-        placeName: q.placeName,
-        placeIcon: q.placeIcon,
-        photo: null,
-        status: 'active',
-        createdAt: Date.now(),
-        takenAt: null
-      };
-      state.records.unshift(rec);
-      stu.stamps = (stu.stamps || 0) + 1;
-      await persistAll();
 
-      state.lastUndoAction = { type: 'quickAdd', recordId: rec.id, studentId: stu.id };
-      speakText(`${q.itemName} を ${q.placeName} に きろくしたよ`);
-      showToast(`⭐「${q.itemName}」を きろくしたよ！`, true);
+      const addRecordNow = async () => {
+        state.isQuickCooling = true;
+        setTimeout(() => { state.isQuickCooling = false; }, 900);
+
+        const rec = {
+          id: 'rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          studentId: stu.id,
+          itemName: q.itemName,
+          itemIcon: q.itemIcon,
+          placeName: q.placeName,
+          placeIcon: q.placeIcon,
+          photo: null,
+          status: 'active',
+          createdAt: Date.now(),
+          takenAt: null
+        };
+        state.records.unshift(rec);
+        stu.stamps = (stu.stamps || 0) + 1;
+        await persistAll();
+
+        state.lastUndoAction = { type: 'quickAdd', recordId: rec.id, studentId: stu.id };
+        speakText(`${q.itemName} を ${q.placeName} に きろくしたよ`);
+        showToast(`⭐「${q.itemName}」を きろくしたよ！`, true);
+      };
+
+      // すでに同じ持ち物が「いま あるもの」にある場合は重複確認
+      const alreadyExists = state.records.some(
+        r => r.studentId === stu.id && r.status === 'active' && r.itemName === q.itemName
+      );
+      if (alreadyExists) {
+        speakText(`${q.itemName} は もう きろくしてあるよ。もう1つ ついかする？`);
+        openConfirmModal(
+          'もう きろくしてあるよ！',
+          `「${q.itemName}」は すでに「いま あるもの」に あります。もう1つ ついかしますか？`,
+          addRecordNow
+        );
+        return;
+      }
+
+      await addRecordNow();
     }
 
+    // --- 3ステップ記録 ---
     function updateStep(step) {
       state.draft.step = step;
       for (let i = 1; i <= 4; i++) {
@@ -1856,17 +2158,21 @@
         document.getElementById(`step-c${i}`).classList.toggle('active', active);
         document.getElementById(`step-l${i}`).classList.toggle('active', active);
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: state.quietMode ? 'auto' : 'smooth' });
     }
 
     function renderItemChoices() {
       const grid = document.getElementById('item-choice-grid');
       grid.innerHTML = '';
       state.items.forEach(item => {
+        const sel = state.draft.itemId === item.id;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'choice-btn' + (state.draft.itemId === item.id ? ' selected-blue' : '');
-        btn.innerHTML = `<span class="emoji">${item.icon}</span><span class="label">${esc(item.name)}</span>`;
+        btn.className = `choice-btn ${sel ? 'selected-blue' : ''}`;
+        btn.innerHTML = `
+          <span class="emoji">${item.icon}</span>
+          <span class="label">${escapeHtml(item.name)}</span>
+        `;
         btn.onclick = () => {
           state.draft.itemId = item.id;
           state.draft.itemIcon = item.icon;
@@ -1881,23 +2187,35 @@
             speakText(item.name);
           }
           renderItemChoices();
-          document.getElementById('btn-to-step2').disabled = !state.draft.itemName.trim();
+          validateStep1();
         };
         grid.appendChild(btn);
       });
+    }
+
+    function validateStep1() {
+      document.getElementById('btn-to-step2').disabled = !state.draft.itemName.trim();
     }
 
     function renderPlaceChoices() {
       const grid = document.getElementById('place-choice-grid');
       grid.innerHTML = '';
       state.places.forEach(place => {
+        const sel = state.draft.placeId === place.id;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'choice-btn' + (state.draft.placeId === place.id ? ' selected-green' : '');
-        const visual = place.photo
-          ? `<img src="${place.photo}" alt="${esc(place.name)}" class="place-photo-thumb">`
-          : `<span class="emoji">${place.icon}</span>`;
-        btn.innerHTML = `${visual}<span class="label">${esc(place.name)}</span>`;
+        btn.className = `choice-btn ${sel ? 'selected-green' : ''}`;
+        if (place.photo) {
+          btn.innerHTML = `
+            <img src="${place.photo}" alt="${escapeHtml(place.name)}" class="place-photo-thumb">
+            <span class="label">${place.icon} ${escapeHtml(place.name)}</span>
+          `;
+        } else {
+          btn.innerHTML = `
+            <span class="emoji">${place.icon}</span>
+            <span class="label">${escapeHtml(place.name)}</span>
+          `;
+        }
         btn.onclick = () => {
           state.draft.placeId = place.id;
           state.draft.placeIcon = place.icon;
@@ -1912,25 +2230,27 @@
             speakText(place.name);
           }
           renderPlaceChoices();
-          document.getElementById('btn-to-step3').disabled = !state.draft.placeName.trim();
+          validateStep2();
         };
         grid.appendChild(btn);
       });
     }
 
-    function resetDraft() {
-      state.draft = { step: 1, itemId: null, itemName: '', itemIcon: '📦', placeId: null, placeName: '', placeIcon: '📍', photo: null };
-      document.getElementById('custom-item-input').value = '';
-      document.getElementById('custom-place-input').value = '';
-      document.getElementById('photo-file-input').value = '';
-      document.getElementById('photo-preview-wrap').classList.add('hidden');
-      document.getElementById('btn-photo-clear').classList.add('hidden');
-      document.getElementById('btn-to-step2').disabled = true;
-      document.getElementById('btn-to-step3').disabled = true;
-      updateStep(1);
+    function validateStep2() {
+      document.getElementById('btn-to-step3').disabled = !state.draft.placeName.trim();
     }
 
-    function handlePhotoFile(e) {
+    function prepareConfirm() {
+      document.getElementById('confirm-item-icon').textContent = state.draft.itemIcon;
+      document.getElementById('confirm-item-name').textContent = state.draft.itemName;
+      document.getElementById('confirm-place-icon').textContent = state.draft.placeIcon;
+      document.getElementById('confirm-place-name').textContent = state.draft.placeName;
+      document.getElementById('confirm-sentence').textContent = `「${state.draft.itemName}」を「${state.draft.placeName}」に おいたよ！`;
+      updateStep(3);
+      speakText(`${state.draft.itemName} を ${state.draft.placeName} に おいたよ。これで いいかな？`);
+    }
+
+    function handlePhotoSelect(e) {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -1941,14 +2261,15 @@
           let w = img.width, h = img.height;
           if (w > h && w > MAX) { h = Math.round(h * MAX / w); w = MAX; }
           else if (h > MAX) { w = Math.round(w * MAX / h); h = MAX; }
-          const cv = document.createElement('canvas');
-          cv.width = w; cv.height = h;
-          cv.getContext('2d').drawImage(img, 0, 0, w, h);
-          const dataUrl = cv.toDataURL('image/jpeg', 0.72);
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
           state.draft.photo = dataUrl;
           document.getElementById('photo-preview-img').src = dataUrl;
           document.getElementById('photo-preview-wrap').classList.remove('hidden');
           document.getElementById('btn-photo-clear').classList.remove('hidden');
+          speakText('しゃしんを つけたよ');
         };
         img.src = ev.target.result;
       };
@@ -1958,6 +2279,7 @@
     async function saveStudentRecord() {
       const stu = state.students.find(s => s.id === state.currentStudentId);
       if (!stu) return;
+
       const rec = {
         id: 'rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
         studentId: stu.id,
@@ -1970,37 +2292,58 @@
         createdAt: Date.now(),
         takenAt: null
       };
+
       state.records.unshift(rec);
       stu.stamps = (stu.stamps || 0) + 1;
       await persistAll();
 
       const milestone = stu.stamps % 10 === 0;
       document.getElementById('done-emoji').textContent = milestone ? '🎉' : '🌟';
-      document.getElementById('done-title').textContent = milestone ? `やったね！スタンプ ${stu.stamps}こ たっせい！` : 'きろく できたね！すごい！';
-      document.getElementById('done-sub').textContent = milestone ? 'スタンプちょうが 1まい いっぱいに なったよ！' : 'ほしスタンプが 1つ ふえたよ！';
+      document.getElementById('done-title').textContent = milestone
+        ? `やったね！スタンプ ${stu.stamps}こ たっせい！`
+        : 'きろく できたね！すごい！';
+      document.getElementById('done-sub').textContent = milestone
+        ? 'スタンプちょうが 1まい いっぱいに なったよ！おめでとう！'
+        : 'ほしスタンプが 1つ ふえたよ！';
       document.getElementById('done-stamp-num').textContent = stu.stamps;
+
       updateStep(4);
       speakText(document.getElementById('done-title').textContent);
     }
 
-    // --- いま あるもの ---
+    function resetDraft() {
+      state.draft = { step: 1, itemId: null, itemName: '', itemIcon: '📦', placeId: null, placeName: '', placeIcon: '📍', photo: null };
+      document.getElementById('custom-item-input').value = '';
+      document.getElementById('custom-place-input').value = '';
+      document.getElementById('photo-file-input').value = '';
+      document.getElementById('photo-preview-wrap').classList.add('hidden');
+      document.getElementById('btn-photo-clear').classList.add('hidden');
+      renderItemChoices();
+      renderPlaceChoices();
+      validateStep1();
+      validateStep2();
+      updateStep(1);
+    }
+
+    // --- いま あるもの一覧 ---
     function renderStudentPlaceFilters() {
-      const wrap = document.getElementById('student-place-filters');
-      wrap.innerHTML = '';
-      const active = state.records.filter(r => r.studentId === state.currentStudentId && r.status === 'active');
-      const places = Array.from(new Set(active.map(r => r.placeName)));
-      const list = [{ label: 'ぜんぶ', val: 'ALL' }, ...places.map(p => ({ label: p, val: p }))];
-      list.forEach(f => {
+      const bar = document.getElementById('student-place-filters');
+      bar.innerHTML = '';
+      const activeList = state.records.filter(r => r.studentId === state.currentStudentId && r.status === 'active');
+      const places = Array.from(new Set(activeList.map(r => r.placeName)));
+      const filters = [{ label: 'ぜんぶ', val: 'ALL' }, ...places.map(p => ({ label: p, val: p }))];
+
+      filters.forEach(f => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'filter-chip' + (state.studentPlaceFilter === f.val ? ' active' : '');
+        btn.className = `filter-chip ${state.studentPlaceFilter === f.val ? 'active' : ''}`;
         btn.textContent = f.label;
         btn.onclick = () => {
           state.studentPlaceFilter = f.val;
           renderStudentPlaceFilters();
           renderStudentRecords();
         };
-        wrap.appendChild(btn);
+        bar.appendChild(btn);
       });
     }
 
@@ -2009,124 +2352,86 @@
       const empty = document.getElementById('student-records-empty');
       const q = state.studentSearch.trim().toLowerCase();
 
-      const list = state.records
+      const filtered = state.records
         .filter(r => r.studentId === state.currentStudentId && r.status === 'active')
         .filter(r => state.studentPlaceFilter === 'ALL' || r.placeName === state.studentPlaceFilter)
         .filter(r => !q || r.itemName.toLowerCase().includes(q) || r.placeName.toLowerCase().includes(q))
         .sort((a, b) => b.createdAt - a.createdAt);
 
-      document.getElementById('student-list-count').textContent = `${list.length}こ`;
+      document.getElementById('student-list-count').textContent = `${filtered.length}こ`;
       wrap.innerHTML = '';
-      if (list.length === 0) { empty.classList.remove('hidden'); return; }
+
+      if (filtered.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
       empty.classList.add('hidden');
 
-      list.forEach(rec => {
+      filtered.forEach(rec => {
+        const matchingPlace = state.places.find(p => p.name === rec.placeName && p.photo);
+        const placeThumbHtml = matchingPlace
+          ? `<img src="${matchingPlace.photo}" alt="" class="place-mini-thumb">`
+          : '';
+        const photoHtml = rec.photo
+          ? `<img src="${rec.photo}" alt="しゃしん" class="photo-thumb" onclick="openPhotoModal('${rec.photo}')">`
+          : '';
+
         const card = document.createElement('div');
         card.className = 'card stack-sm';
-        const placePhoto = getPlacePhotoByName(rec.placeName);
-        const placeVisual = placePhoto
-          ? `<img src="${placePhoto}" alt="" class="place-mini-thumb" onclick="openPhotoModal('${placePhoto}')">`
-          : `<span style="font-size:28px;">${rec.placeIcon}</span>`;
         card.innerHTML = `
-          <div class="row-between">
-            <span style="font-size:13px; font-weight:800; color:var(--sub-ink);">🕒 ${fmtTime(rec.createdAt)}</span>
+          <div class="row-between" style="font-size:13px; font-weight:800; color:var(--sub-ink);">
+            <span>🕒 ${formatFriendlyTime(rec.createdAt)}</span>
             <button type="button" class="btn btn-gray btn-speak" style="min-height:42px; padding:6px 12px; font-size:13px;">🔊 きく</button>
           </div>
           <div class="record-pair">
             <div class="record-side">
-              <span style="font-size:32px;">${rec.itemIcon}</span>
-              <span class="record-text">${esc(rec.itemName)}</span>
+              <span style="font-size:34px;">${rec.itemIcon}</span>
+              <span class="record-text">${escapeHtml(rec.itemName)}</span>
             </div>
             <span style="font-size:22px; font-weight:900; color:var(--blue);">➔</span>
             <div class="record-side right">
-              ${placeVisual}
-              <span class="record-text" style="color:var(--green-dark);">${esc(rec.placeName)}</span>
+              ${placeThumbHtml}
+              <span style="font-size:30px;">${rec.placeIcon}</span>
+              <span class="record-text" style="color:var(--green-dark);">${escapeHtml(rec.placeName)}</span>
             </div>
           </div>
-          ${rec.photo ? `<img class="photo-thumb" src="${rec.photo}" alt="しゃしん" onclick="openPhotoModal('${rec.photo}')">` : ''}
-          <button type="button" class="btn btn-orange-soft btn-full btn-take">✅ とったよ！（もうない）</button>
+          ${photoHtml}
+          <button type="button" class="btn btn-orange-soft btn-lg btn-full btn-taken">
+            ✅ とったよ！（もうない）
+          </button>
         `;
         card.querySelector('.btn-speak').onclick = () => speakText(`${rec.itemName} は、${rec.placeName} に あるよ`, true);
-        card.querySelector('.btn-take').onclick = () => markTaken(rec.id, true);
+        card.querySelector('.btn-taken').onclick = () => markTaken(rec.id, false);
         wrap.appendChild(card);
       });
     }
 
-    // --- かえりじたくチェックリスト ---
-    function renderKaeriList() {
-      const wrap = document.getElementById('kaeri-list-wrap');
-      const doneCard = document.getElementById('kaeri-done-card');
-      const badge = document.getElementById('kaeri-remain-badge');
-      const fill = document.getElementById('kaeri-progress-fill');
-
-      const activeList = state.records
-        .filter(r => r.studentId === state.currentStudentId && r.status === 'active')
-        .sort((a, b) => b.createdAt - a.createdAt);
-
-      const remain = activeList.length;
-      const total = Math.max(state.kaeriInitialCount || 0, remain);
-      const pct = total === 0 ? 100 : Math.round(((total - remain) / total) * 100);
-
-      badge.textContent = remain === 0 ? 'かんりょう！' : `あと ${remain}こ！`;
-      fill.style.width = pct + '%';
-
-      wrap.innerHTML = '';
-      if (remain === 0) {
-        doneCard.classList.remove('hidden');
-        return;
-      }
-      doneCard.classList.add('hidden');
-
-      activeList.forEach(rec => {
-        const card = document.createElement('div');
-        card.className = 'card stack-sm';
-        const placePhoto = getPlacePhotoByName(rec.placeName);
-        const placeVisual = placePhoto
-          ? `<img src="${placePhoto}" alt="" class="place-mini-thumb" onclick="openPhotoModal('${placePhoto}')">`
-          : `<span style="font-size:28px;">${rec.placeIcon}</span>`;
-
-        card.innerHTML = `
-          <div class="record-pair">
-            <div class="record-side">
-              <span style="font-size:34px;">${rec.itemIcon}</span>
-              <span class="record-text">${esc(rec.itemName)}</span>
-            </div>
-            <span style="font-size:20px; font-weight:900; color:var(--blue);">➔</span>
-            <div class="record-side right">
-              ${placeVisual}
-              <span class="record-text" style="color:var(--green-dark);">${esc(rec.placeName)}</span>
-            </div>
-          </div>
-          <button type="button" class="btn btn-green btn-lg btn-full btn-kaeri-ok">🎒 ランドセルに いれた！</button>
-        `;
-        card.querySelector('.btn-kaeri-ok').onclick = () => markTaken(rec.id, true);
-        wrap.appendChild(card);
-      });
-    }
-
-    async function markTaken(id, withUndo) {
-      const rec = state.records.find(r => r.id === id);
+    async function markTaken(recordId, isProxy = false) {
+      const rec = state.records.find(r => r.id === recordId);
       if (!rec) return;
       rec.status = 'taken';
       rec.takenAt = Date.now();
       await persistAll();
-      if (state.screen === 'student') {
+
+      state.lastUndoAction = { type: 'taken', recordId: rec.id, studentId: rec.studentId };
+
+      if (isProxy) {
+        const stu = state.students.find(s => s.id === rec.studentId);
+        renderTeacherDashboard();
+        showToast(`${stu ? stu.name + 'の' : ''}「${rec.itemName}」を完了にしました`, true);
+      } else {
         renderStudentPlaceFilters();
         renderStudentRecords();
         renderKaeriList();
-      } else if (state.screen === 'teacher') {
-        renderTeacherDashboard();
-      }
-      if (withUndo) {
-        state.lastUndoAction = { type: 'taken', recordId: id, studentId: rec.studentId };
-        speakText(`${rec.itemName} を しまったよ`);
-        showToast(`「${rec.itemName}」を しまったよ！`, true);
+        speakText(`${rec.itemName} を とったよ`);
+        showToast(`「${rec.itemName}」を とったよ！`, true);
       }
     }
 
-    async function undoTaken() {
-      if (!state.lastUndoAction) return;
+    async function undoLastAction() {
       const act = state.lastUndoAction;
+      if (!act) return;
+
       if (act.type === 'taken') {
         const rec = state.records.find(r => r.id === act.recordId);
         if (rec) {
@@ -2140,12 +2445,77 @@
         if (stu && stu.stamps > 0) stu.stamps -= 1;
         await persistAll();
       }
-      renderStudentPlaceFilters();
-      renderStudentRecords();
-      renderKaeriList();
+
+      if (state.screen === 'student') {
+        renderStudentPlaceFilters();
+        renderStudentRecords();
+        renderKaeriList();
+      } else if (state.screen === 'teacher') {
+        renderTeacherDashboard();
+      }
       speakText('もとに もどしたよ');
       state.lastUndoAction = null;
       hideToast();
+    }
+
+    // --- かえりじたくチェック ---
+    function renderKaeriList() {
+      const wrap = document.getElementById('kaeri-list-wrap');
+      const doneCard = document.getElementById('kaeri-done-card');
+      const remainBadge = document.getElementById('kaeri-remain-badge');
+      const fill = document.getElementById('kaeri-progress-fill');
+
+      const activeItems = state.records
+        .filter(r => r.studentId === state.currentStudentId && r.status === 'active')
+        .sort((a, b) => a.createdAt - b.createdAt);
+
+      const remain = activeItems.length;
+      if (remain > state.kaeriInitialCount) {
+        state.kaeriInitialCount = remain;
+      }
+
+      remainBadge.textContent = `あと ${remain}こ！`;
+      const totalBase = Math.max(1, state.kaeriInitialCount);
+      const pct = remain === 0 ? 100 : Math.max(0, Math.min(100, Math.round(((totalBase - remain) / totalBase) * 100)));
+      fill.style.width = `${pct}%`;
+
+      wrap.innerHTML = '';
+      if (remain === 0) {
+        doneCard.classList.remove('hidden');
+        return;
+      }
+      doneCard.classList.add('hidden');
+
+      activeItems.forEach(rec => {
+        const matchingPlace = state.places.find(p => p.name === rec.placeName && p.photo);
+        const placeThumbHtml = matchingPlace
+          ? `<img src="${matchingPlace.photo}" alt="" class="place-mini-thumb">`
+          : '';
+
+        const card = document.createElement('div');
+        card.className = 'card stack-sm';
+        card.innerHTML = `
+          <div class="record-pair">
+            <div class="record-side">
+              <span style="font-size:34px;">${rec.itemIcon}</span>
+              <span class="record-text">${escapeHtml(rec.itemName)}</span>
+            </div>
+            <span style="font-size:20px; font-weight:900; color:var(--sub-ink);">@</span>
+            <div class="record-side right">
+              ${placeThumbHtml}
+              <span style="font-size:28px;">${rec.placeIcon}</span>
+              <span class="record-text" style="color:var(--green-dark);">${escapeHtml(rec.placeName)}</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-green btn-lg btn-full btn-kaeri-check">
+            🎒 ランドセルに いれた！
+          </button>
+        `;
+        card.querySelector('.btn-kaeri-check').onclick = () => {
+          markTaken(rec.id, false);
+        };
+        wrap.appendChild(card);
+      });
     }
 
     // --- スタンプ帳 ---
@@ -2163,24 +2533,26 @@
 
       const grid = document.getElementById('stamp-grid');
       grid.innerHTML = '';
-      const offset = (state.stampPage - 1) * 10;
+      const start = (state.stampPage - 1) * 10;
       for (let i = 1; i <= 10; i++) {
-        const n = offset + i;
+        const num = start + i;
+        const filled = num <= total;
         const cell = document.createElement('div');
-        cell.className = 'stamp-cell' + (n <= total ? ' filled' : '');
-        cell.textContent = n <= total ? '⭐' : n;
+        cell.className = `stamp-cell ${filled ? 'filled' : ''}`;
+        cell.textContent = filled ? '⭐' : String(num);
         grid.appendChild(cell);
       }
     }
 
     // =========================================================
-    // 7. 先生用管理画面（ロック・4タブ・パスワード設定）
+    // 7. 先生管理画面（ロック・一覧・児童・プリセット・設定）
     // =========================================================
     function togglePwEye(inputId, btn) {
-      const el = document.getElementById(inputId);
-      const isPw = el.type === 'password';
-      el.type = isPw ? 'text' : 'password';
-      btn.textContent = isPw ? '🙈' : '👁️';
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      if (btn) btn.textContent = show ? '🙈' : '👁️';
     }
 
     function toggleLockHint() {
@@ -2188,18 +2560,20 @@
     }
 
     function openTeacherLockModal() {
-      const hasPw = Boolean(state.teacherPassword);
-      document.getElementById('lock-error').classList.add('hidden');
-      document.getElementById('lock-mode-quiz').classList.toggle('hidden', hasPw);
-      document.getElementById('lock-mode-pw').classList.toggle('hidden', !hasPw);
-      const forgot = document.getElementById('lock-forgot-box');
-      forgot.classList.toggle('hidden', !hasPw);
-      forgot.open = false;
+      const errEl = document.getElementById('lock-error');
+      const forgotBox = document.getElementById('lock-forgot-box');
+      errEl.classList.add('hidden');
+      forgotBox.open = false;
 
-      if (hasPw) {
-        const inp = document.getElementById('lock-pw-input');
-        inp.value = '';
-        inp.type = 'password';
+      if (state.teacherPassword) {
+        document.getElementById('lock-mode-quiz').classList.add('hidden');
+        document.getElementById('lock-mode-pw').classList.remove('hidden');
+        forgotBox.classList.remove('hidden');
+
+        const pwInp = document.getElementById('lock-pw-input');
+        pwInp.value = '';
+        pwInp.type = 'password';
+
         const hintArea = document.getElementById('lock-hint-area');
         const hintBody = document.getElementById('lock-hint-body');
         hintBody.classList.add('hidden');
@@ -2210,38 +2584,44 @@
           hintArea.classList.add('hidden');
         }
         document.getElementById('modal-lock').classList.remove('hidden');
-        setTimeout(() => inp.focus(), 80);
+        setTimeout(() => pwInp.focus(), 80);
       } else {
+        document.getElementById('lock-mode-quiz').classList.remove('hidden');
+        document.getElementById('lock-mode-pw').classList.add('hidden');
+        forgotBox.classList.add('hidden');
+
         const a = Math.floor(Math.random() * 5) + 4;
         const b = Math.floor(Math.random() * 5) + 4;
         state.lockAnswer = a * b;
         document.getElementById('lock-quiz-text').textContent = `${a} × ${b} = ?`;
-        const inp = document.getElementById('lock-quiz-input');
-        inp.value = '';
+        const qInp = document.getElementById('lock-quiz-input');
+        qInp.value = '';
         document.getElementById('modal-lock').classList.remove('hidden');
-        setTimeout(() => inp.focus(), 80);
+        setTimeout(() => qInp.focus(), 80);
       }
     }
 
     function verifyTeacherLock() {
-      const err = document.getElementById('lock-error');
+      const errEl = document.getElementById('lock-error');
       if (state.teacherPassword) {
-        if (document.getElementById('lock-pw-input').value === state.teacherPassword) {
+        const val = document.getElementById('lock-pw-input').value;
+        if (val === state.teacherPassword) {
           closeModal('modal-lock');
           showScreen('teacher');
           switchTeacherTab('dashboard');
         } else {
-          err.textContent = 'パスワードがちがいます。もういちど いれてください。';
-          err.classList.remove('hidden');
+          errEl.textContent = 'パスワードが ちがいます。もういちど いれてください。';
+          errEl.classList.remove('hidden');
         }
       } else {
-        if (parseInt(document.getElementById('lock-quiz-input').value, 10) === state.lockAnswer) {
+        const val = parseInt(document.getElementById('lock-quiz-input').value, 10);
+        if (val === state.lockAnswer) {
           closeModal('modal-lock');
           showScreen('teacher');
           switchTeacherTab('dashboard');
         } else {
-          err.textContent = 'こたえが ちがいます。もういちど ためしてください。';
-          err.classList.remove('hidden');
+          errEl.textContent = 'こたえが ちがいます。もういちど ためしてください。';
+          errEl.classList.remove('hidden');
         }
       }
     }
@@ -2252,47 +2632,96 @@
         document.getElementById(`ttab-${t}`).classList.toggle('hidden', t !== tab);
         document.getElementById(`ttab-btn-${t}`).classList.toggle('active', t === tab);
       });
+
       if (tab === 'dashboard') renderTeacherDashboard();
-      else if (tab === 'students') renderTeacherStudents();
+      else if (tab === 'students') renderTeacherStudentsList();
       else if (tab === 'presets') renderTeacherPresets();
-      else if (tab === 'data') { setSaveStatus('saved'); renderPasswordSettings(); }
+      else if (tab === 'data') {
+        updateSaveBadges(false);
+        updatePWAStatusUI();
+        renderFixedStudentSettings();
+        renderTeacherPasswordSettings();
+      }
+    }
+
+    // --- 1人1台固定モード設定 ---
+    function renderFixedStudentSettings() {
+      const sel = document.getElementById('fixed-student-select');
+      const badge = document.getElementById('fixed-mode-badge');
+      if (!sel || !badge) return;
+
+      const sorted = [...state.students].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      sel.innerHTML = '<option value="">👥 固定しない（みんなで共用・ホーム画面を表示）</option>' +
+        sorted.map(s => `<option value="${s.id}">📱 ${s.avatar} ${escapeHtml(s.name)} 専用にする</option>`).join('');
+
+      const fixedStu = state.fixedStudentId ? sorted.find(s => s.id === state.fixedStudentId) : null;
+      if (fixedStu) {
+        sel.value = fixedStu.id;
+        badge.textContent = `🔒 ${fixedStu.avatar} ${fixedStu.name} 専用モード中`;
+        badge.style.background = 'var(--green-light)';
+        badge.style.color = 'var(--green-dark)';
+      } else {
+        sel.value = '';
+        badge.textContent = '👥 共用モード（ホーム画面を表示）';
+        badge.style.background = 'var(--bg-warm)';
+        badge.style.color = 'var(--ink)';
+      }
+    }
+
+    async function saveFixedStudentSetting() {
+      const val = document.getElementById('fixed-student-select').value;
+      state.fixedStudentId = val || null;
+      await persistAll();
+      updateNavigationModeUI();
+      renderFixedStudentSettings();
+
+      if (state.fixedStudentId) {
+        const stu = state.students.find(s => s.id === state.fixedStudentId);
+        showToast(`この端末を「${stu ? stu.name : ''}」専用モードに設定しました！`, false);
+      } else {
+        showToast('共用モード（ホーム画面を表示）に戻しました', false);
+      }
     }
 
     // --- 先生タブ1：クラスいちらん ---
     function renderTeacherDashboard() {
-      const grid = document.getElementById('teacher-summary-grid');
-      grid.innerHTML = '';
-      state.students.forEach(stu => {
-        const th = THEMES[stu.color] || THEMES.blue;
-        const recs = state.records.filter(r => r.studentId === stu.id);
-        const active = recs.filter(r => r.status === 'active').length;
-        const latest = recs.sort((a, b) => b.createdAt - a.createdAt)[0];
+      const sumGrid = document.getElementById('teacher-summary-grid');
+      sumGrid.innerHTML = '';
+      const sorted = [...state.students].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+      sorted.forEach(stu => {
+        const theme = THEMES[stu.color] || THEMES.blue;
+        const myRecs = state.records.filter(r => r.studentId === stu.id);
+        const activeCount = myRecs.filter(r => r.status === 'active').length;
+        const latest = [...myRecs].sort((a, b) => b.createdAt - a.createdAt)[0];
+        const latestStr = latest ? formatFriendlyTime(latest.createdAt) : 'きろくなし';
+
         const card = document.createElement('div');
         card.className = 'card row';
-        card.style.borderColor = th.border;
+        card.style.borderColor = theme.border;
         card.innerHTML = `
-          <div class="avatar-sm" style="background:${th.bg};">${stu.avatar}</div>
-          <div style="min-width:0; flex:1;">
-            <div style="font-size:17px; font-weight:900;">${esc(stu.name)}</div>
-            <div style="font-size:13px; font-weight:700; color:var(--sub-ink);">いま ${active}こ / ⭐ ${stu.stamps || 0}こ</div>
-            <div style="font-size:12px; color:var(--sub-ink);">最終：${latest ? fmtTime(latest.createdAt) : 'きろくなし'}</div>
+          <div class="avatar-sm" style="background:${theme.bg};">${stu.avatar}</div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:18px; font-weight:900;">${escapeHtml(stu.name)}</div>
+            <div style="font-size:13px; font-weight:800; color:var(--sub-ink);">いま ${activeCount}こ / ⭐ ${stu.stamps || 0}こ</div>
+            <div style="font-size:12px; color:var(--sub-ink);">最終：${latestStr}</div>
           </div>
         `;
-        grid.appendChild(card);
+        sumGrid.appendChild(card);
       });
 
       const stuSel = document.getElementById('t-filter-student');
       const prevStu = stuSel.value || 'ALL';
       stuSel.innerHTML = '<option value="ALL">すべての児童</option>' +
-        state.students.map(s => `<option value="${s.id}">${s.avatar} ${esc(s.name)}</option>`).join('');
-      stuSel.value = prevStu;
+        sorted.map(s => `<option value="${s.id}">${s.avatar} ${escapeHtml(s.name)}</option>`).join('');
+      stuSel.value = sorted.some(s => s.id === prevStu) ? prevStu : 'ALL';
 
       const plcSel = document.getElementById('t-filter-place');
       const prevPlc = plcSel.value || 'ALL';
-      const usedPlaces = Array.from(new Set(state.records.filter(r => r.status === 'active').map(r => r.placeName)));
+      const activePlaces = Array.from(new Set(state.records.filter(r => r.status === 'active').map(r => r.placeName)));
       plcSel.innerHTML = '<option value="ALL">すべての場所</option>' +
-        usedPlaces.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
-      plcSel.value = prevPlc;
+        activePlaces.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+      plcSel.value = activePlaces.includes(prevPlc) ? prevPlc : 'ALL';
 
       renderTeacherRecords();
     }
@@ -2312,24 +2741,25 @@
 
       wrap.innerHTML = '';
       if (list.length === 0) {
-        wrap.innerHTML = '<p style="text-align:center; color:var(--sub-ink); font-weight:700;">該当する記録はありません。</p>';
+        wrap.innerHTML = '<p style="text-align:center; color:var(--sub-ink); font-weight:800; padding:16px;">該当する記録はありません。</p>';
         return;
       }
 
       list.forEach(rec => {
         const stu = state.students.find(s => s.id === rec.studentId) || { name: '不明', avatar: '👤', color: 'blue' };
-        const th = THEMES[stu.color] || THEMES.blue;
+        const theme = THEMES[stu.color] || THEMES.blue;
+
         const row = document.createElement('div');
         row.className = 'row-between';
         row.style.cssText = 'background:var(--bg-cream); border:2px solid var(--border-soft); border-radius:16px; padding:12px;';
         row.innerHTML = `
-          <div>
+          <div style="flex:1; min-width:200px;">
             <div class="row" style="gap:6px; margin-bottom:4px;">
-              <span class="count-pill" style="background:${th.bg}; color:${th.text}; font-size:12px;">${stu.avatar} ${esc(stu.name)}</span>
-              <span style="font-size:12px; color:var(--sub-ink); font-weight:700;">🕒 ${fmtTime(rec.createdAt)}</span>
+              <span class="count-pill" style="background:${theme.bg}; color:${theme.text}; font-size:12px;">${stu.avatar} ${escapeHtml(stu.name)}</span>
+              <span style="font-size:12px; font-weight:700; color:var(--sub-ink);">🕒 ${formatFriendlyTime(rec.createdAt)}</span>
             </div>
             <div style="font-size:16px; font-weight:900;">
-              ${rec.itemIcon} ${esc(rec.itemName)} <span style="color:var(--blue);">➔</span> ${rec.placeIcon} <span style="color:var(--green-dark);">${esc(rec.placeName)}</span>
+              ${rec.itemIcon} ${escapeHtml(rec.itemName)} <span style="color:var(--blue);">➔</span> ${rec.placeIcon} <span style="color:var(--green-dark);">${escapeHtml(rec.placeName)}</span>
             </div>
           </div>
           <div class="row">
@@ -2338,18 +2768,20 @@
           </div>
         `;
         row.querySelector('.btn-proxy-done').onclick = () => {
-          markTaken(rec.id, false);
-          showToast(`${stu.name}の「${rec.itemName}」を完了にしました`, false);
+          markTaken(rec.id, true);
         };
         wrap.appendChild(row);
       });
     }
 
     function openProxyModal() {
-      if (state.students.length === 0) { showToast('先に児童を登録してください', false); return; }
-      document.getElementById('proxy-student').innerHTML = state.students.map(s => `<option value="${s.id}">${s.avatar} ${esc(s.name)}</option>`).join('');
-      document.getElementById('proxy-item').innerHTML = state.items.filter(i => i.id !== 'item-other').map(i => `<option value="${i.id}">${i.icon} ${esc(i.name)}</option>`).join('');
-      document.getElementById('proxy-place').innerHTML = state.places.filter(p => p.id !== 'place-other').map(p => `<option value="${p.id}">${p.icon} ${esc(p.name)}</option>`).join('');
+      if (state.students.length === 0) {
+        showToast('先に児童を登録してください', false);
+        return;
+      }
+      document.getElementById('proxy-student').innerHTML = state.students.map(s => `<option value="${s.id}">${s.avatar} ${escapeHtml(s.name)}</option>`).join('');
+      document.getElementById('proxy-item').innerHTML = state.items.filter(i => i.id !== 'item-other').map(i => `<option value="${i.id}">${i.icon} ${escapeHtml(i.name)}</option>`).join('');
+      document.getElementById('proxy-place').innerHTML = state.places.filter(p => p.id !== 'place-other').map(p => `<option value="${p.id}">${p.icon} ${escapeHtml(p.name)}</option>`).join('');
       document.getElementById('proxy-item-custom').value = '';
       document.getElementById('proxy-place-custom').value = '';
       document.getElementById('modal-proxy').classList.remove('hidden');
@@ -2357,20 +2789,24 @@
 
     async function saveProxyRecord() {
       const stuId = document.getElementById('proxy-student').value;
-      const cItem = document.getElementById('proxy-item-custom').value.trim();
-      const cPlace = document.getElementById('proxy-place-custom').value.trim();
-      const sItem = state.items.find(i => i.id === document.getElementById('proxy-item').value);
-      const sPlace = state.places.find(p => p.id === document.getElementById('proxy-place').value);
+      const customItem = document.getElementById('proxy-item-custom').value.trim();
+      const customPlace = document.getElementById('proxy-place-custom').value.trim();
+      const selItem = state.items.find(i => i.id === document.getElementById('proxy-item').value);
+      const selPlace = state.places.find(p => p.id === document.getElementById('proxy-place').value);
 
-      state.records.unshift({
+      const rec = {
         id: 'rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
         studentId: stuId,
-        itemName: cItem || (sItem ? sItem.name : 'もちもの'),
-        itemIcon: cItem ? '✨' : (sItem ? sItem.icon : '📦'),
-        placeName: cPlace || (sPlace ? sPlace.name : 'ばしょ'),
-        placeIcon: cPlace ? '📍' : (sPlace ? sPlace.icon : '📍'),
-        photo: null, status: 'active', createdAt: Date.now(), takenAt: null
-      });
+        itemName: customItem || (selItem ? selItem.name : 'もちもの'),
+        itemIcon: customItem ? '✨' : (selItem ? selItem.icon : '📦'),
+        placeName: customPlace || (selPlace ? selPlace.name : 'ばしょ'),
+        placeIcon: customPlace ? '📍' : (selPlace ? selPlace.icon : '📍'),
+        photo: null,
+        status: 'active',
+        createdAt: Date.now(),
+        takenAt: null
+      };
+      state.records.unshift(rec);
       await persistAll();
       closeModal('modal-proxy');
       renderTeacherDashboard();
@@ -2378,15 +2814,16 @@
     }
 
     // --- 先生タブ2：じどうかんり ---
-    function populateSelects() {
+    function populateStudentSelects() {
       const avHtml = AVATARS.map(a => `<option value="${a}">${a}</option>`).join('');
-      const coHtml = Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+      const colHtml = Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
       ['new-stu-avatar', 'edit-stu-avatar'].forEach(id => document.getElementById(id).innerHTML = avHtml);
-      ['new-stu-color', 'edit-stu-color'].forEach(id => document.getElementById(id).innerHTML = coHtml);
+      ['new-stu-color', 'edit-stu-color'].forEach(id => document.getElementById(id).innerHTML = colHtml);
     }
 
     async function addStudent() {
-      const name = document.getElementById('new-stu-name').value.trim();
+      const nameEl = document.getElementById('new-stu-name');
+      const name = nameEl.value.trim();
       if (!name) { showToast('なまえを入力してください', false); return; }
       state.students.push({
         id: 'stu-' + Date.now(),
@@ -2397,64 +2834,72 @@
         createdAt: Date.now()
       });
       await persistAll();
-      document.getElementById('new-stu-name').value = '';
-      renderTeacherStudents();
+      nameEl.value = '';
+      renderTeacherStudentsList();
       showToast(`「${name}」を追加しました`, false);
     }
 
-    function renderTeacherStudents() {
-      const wrap = document.getElementById('teacher-students-list');
-      wrap.innerHTML = '';
+    function renderTeacherStudentsList() {
+      const list = document.getElementById('teacher-students-list');
+      list.innerHTML = '';
       state.students.forEach(stu => {
-        const th = THEMES[stu.color] || THEMES.blue;
-        const takenCnt = state.records.filter(r => r.studentId === stu.id && r.status === 'taken').length;
+        const theme = THEMES[stu.color] || THEMES.blue;
+        const takenCount = state.records.filter(r => r.studentId === stu.id && r.status === 'taken').length;
+
         const card = document.createElement('div');
         card.className = 'card row-between';
         card.innerHTML = `
           <div class="row">
-            <div class="avatar-sm" style="background:${th.bg}; border:2px solid ${th.border};">${stu.avatar}</div>
+            <div class="avatar-sm" style="background:${theme.bg}; border:2px solid ${theme.border};">${stu.avatar}</div>
             <div>
-              <div style="font-size:18px; font-weight:900;">${esc(stu.name)}</div>
-              <div style="font-size:13px; color:var(--sub-ink); font-weight:700;">⭐ ${stu.stamps || 0}こ / とったよ履歴：${takenCnt}件</div>
+              <div style="font-size:18px; font-weight:900;">${escapeHtml(stu.name)}</div>
+              <div style="font-size:12px; font-weight:700; color:var(--sub-ink);">⭐ スタンプ：${stu.stamps || 0}こ / とったよ履歴：${takenCount}件</div>
             </div>
           </div>
           <div class="row">
-            <button type="button" class="btn btn-green-soft btn-hist" style="min-height:42px; font-size:13px;">📜 履歴・復元</button>
-            <button type="button" class="btn btn-blue-soft btn-edit" style="min-height:42px; font-size:13px;">✏️ 編集</button>
-            <button type="button" class="btn btn-gray btn-del" style="min-height:42px; font-size:13px;">🗑️ 削除</button>
+            <button type="button" class="btn btn-green-soft btn-hist" style="min-height:42px; padding:6px 12px; font-size:13px;">📜 履歴・復元</button>
+            <button type="button" class="btn btn-blue-soft btn-edit" style="min-height:42px; padding:6px 12px; font-size:13px;">✏️ 編集</button>
+            <button type="button" class="btn btn-gray btn-del" style="min-height:42px; padding:6px 12px; font-size:13px;">🗑️ 削除</button>
           </div>
         `;
         card.querySelector('.btn-hist').onclick = () => openHistoryModal(stu);
-        card.querySelector('.btn-edit').onclick = () => {
-          document.getElementById('edit-stu-id').value = stu.id;
-          document.getElementById('edit-stu-name').value = stu.name;
-          document.getElementById('edit-stu-avatar').value = stu.avatar;
-          document.getElementById('edit-stu-color').value = stu.color;
-          document.getElementById('modal-edit-stu').classList.remove('hidden');
-        };
+        card.querySelector('.btn-edit').onclick = () => openEditStudentModal(stu);
         card.querySelector('.btn-del').onclick = () => {
           openConfirmModal('児童の削除', `「${stu.name}」を削除しますか？`, async () => {
             state.students = state.students.filter(s => s.id !== stu.id);
+            if (state.fixedStudentId === stu.id) {
+              state.fixedStudentId = null;
+              updateNavigationModeUI();
+            }
             await persistAll();
-            renderTeacherStudents();
+            renderTeacherStudentsList();
             showToast(`「${stu.name}」を削除しました`, false);
           });
         };
-        wrap.appendChild(card);
+        list.appendChild(card);
       });
+    }
+
+    function openEditStudentModal(stu) {
+      document.getElementById('edit-stu-id').value = stu.id;
+      document.getElementById('edit-stu-name').value = stu.name;
+      document.getElementById('edit-stu-avatar').value = stu.avatar;
+      document.getElementById('edit-stu-color').value = stu.color;
+      document.getElementById('modal-edit-stu').classList.remove('hidden');
     }
 
     async function saveEditStudent() {
       const id = document.getElementById('edit-stu-id').value;
       const stu = state.students.find(s => s.id === id);
+      if (!stu) return;
       const name = document.getElementById('edit-stu-name').value.trim();
-      if (!stu || !name) return;
+      if (!name) return;
       stu.name = name;
       stu.avatar = document.getElementById('edit-stu-avatar').value;
       stu.color = document.getElementById('edit-stu-color').value;
       await persistAll();
       closeModal('modal-edit-stu');
-      renderTeacherStudents();
+      renderTeacherStudentsList();
       showToast('児童情報を更新しました', false);
     }
 
@@ -2462,9 +2907,12 @@
       document.getElementById('history-title').textContent = `📜 ${stu.name} の とったよ履歴`;
       const list = document.getElementById('history-list');
       list.innerHTML = '';
-      const taken = state.records.filter(r => r.studentId === stu.id && r.status === 'taken').sort((a, b) => (b.takenAt || 0) - (a.takenAt || 0));
+      const taken = state.records
+        .filter(r => r.studentId === stu.id && r.status === 'taken')
+        .sort((a, b) => (b.takenAt || 0) - (a.takenAt || 0));
+
       if (taken.length === 0) {
-        list.innerHTML = '<p style="text-align:center; color:var(--sub-ink); font-weight:700;">とったよ履歴はありません。</p>';
+        list.innerHTML = '<p style="text-align:center; color:var(--sub-ink); font-weight:700; padding:16px;">とったよ履歴はありません。</p>';
       } else {
         taken.forEach(rec => {
           const row = document.createElement('div');
@@ -2472,17 +2920,16 @@
           row.style.cssText = 'background:var(--bg-cream); border:1px solid var(--border-soft); border-radius:14px; padding:10px 12px;';
           row.innerHTML = `
             <div style="font-size:14px; font-weight:800;">
-              <div>${rec.itemIcon} ${esc(rec.itemName)} ➔ ${rec.placeIcon} ${esc(rec.placeName)}</div>
-              <div style="font-size:12px; color:var(--sub-ink);">完了：${fmtTime(rec.takenAt || rec.createdAt)}</div>
+              <div>${rec.itemIcon} ${escapeHtml(rec.itemName)} ➔ ${rec.placeIcon} ${escapeHtml(rec.placeName)}</div>
+              <div style="font-size:12px; color:var(--sub-ink);">完了：${formatFriendlyTime(rec.takenAt || rec.createdAt)}</div>
             </div>
-            <button type="button" class="btn btn-green btn-restore" style="min-height:42px; padding:6px 12px; font-size:13px;">↩️ もどす</button>
+            <button type="button" class="btn btn-green" style="min-height:40px; padding:6px 12px; font-size:12px;">↩️ 復元</button>
           `;
-          row.querySelector('.btn-restore').onclick = async () => {
+          row.querySelector('button').onclick = async () => {
             rec.status = 'active';
             rec.takenAt = null;
             await persistAll();
             openHistoryModal(stu);
-            renderTeacherStudents();
             showToast(`「${rec.itemName}」を復元しました`, false);
           };
           list.appendChild(row);
@@ -2491,111 +2938,152 @@
       document.getElementById('modal-history').classList.remove('hidden');
     }
 
-    // --- 先生タブ3：もちもの・ばしょ ---
+    // --- 先生タブ3：もちもの・ばしょ・いつもの編集 ---
     function renderTeacherPresets() {
-      const iWrap = document.getElementById('teacher-items-wrap');
-      iWrap.innerHTML = '';
+      // 1. もちもの一覧
+      const itemsWrap = document.getElementById('teacher-items-wrap');
+      itemsWrap.innerHTML = '';
       state.items.forEach(item => {
-        const tag = document.createElement('span');
+        const tag = document.createElement('div');
         tag.className = 'preset-tag';
-        tag.innerHTML = `<span>${item.icon} ${esc(item.name)}</span>` +
-          (item.id !== 'item-other' ? `<button type="button" style="color:var(--orange); font-weight:900; padding:2px 6px;">✕</button>` : '');
-        const del = tag.querySelector('button');
-        if (del) del.onclick = async () => {
-          state.items = state.items.filter(i => i.id !== item.id);
-          await persistAll();
-          renderTeacherPresets();
-        };
-        iWrap.appendChild(tag);
-      });
-
-      const pWrap = document.getElementById('teacher-places-wrap');
-      pWrap.innerHTML = '';
-      state.places.forEach(place => {
-        const row = document.createElement('div');
-        row.className = 'row-between';
-        row.style.cssText = 'background:var(--bg-cream); border:2px solid var(--border-soft); border-radius:14px; padding:8px 12px;';
-        const thumb = place.photo
-          ? `<img src="${place.photo}" alt="" class="place-mini-thumb" onclick="openPhotoModal('${place.photo}')">`
-          : `<span style="font-size:24px;">${place.icon}</span>`;
-        row.innerHTML = `
-          <div class="row">
-            ${thumb}
-            <span style="font-weight:900; font-size:15px;">${esc(place.name)}</span>
-          </div>
-          <div class="row">
-            <button type="button" class="btn btn-green-soft btn-set-photo" style="min-height:40px; padding:4px 10px; font-size:12px;">📷 しゃしん</button>
-            ${place.photo ? `<button type="button" class="btn btn-gray btn-del-photo" style="min-height:40px; padding:4px 10px; font-size:12px;">🗑️ 写真けす</button>` : ''}
-            ${place.id !== 'place-other' ? `<button type="button" class="btn btn-gray btn-del-place" style="min-height:40px; padding:4px 10px; font-size:12px; color:var(--orange);">✕ 削除</button>` : ''}
-          </div>
-        `;
-        row.querySelector('.btn-set-photo').onclick = () => {
-          state.targetPlacePhotoId = place.id;
-          const inp = document.getElementById('place-photo-file-input');
-          inp.value = '';
-          inp.click();
-        };
-        const delPhoto = row.querySelector('.btn-del-photo');
-        if (delPhoto) delPhoto.onclick = async () => {
-          place.photo = null;
-          await persistAll();
-          renderTeacherPresets();
-          showToast('場所の写真を削除しました', false);
-        };
-        const delPlace = row.querySelector('.btn-del-place');
-        if (delPlace) delPlace.onclick = async () => {
-          state.places = state.places.filter(p => p.id !== place.id);
-          await persistAll();
-          renderTeacherPresets();
-        };
-        pWrap.appendChild(row);
-      });
-
-      // いつもの（ワンタップ）編集UIの更新
-      const qiSel = document.getElementById('new-quick-item');
-      const qpSel = document.getElementById('new-quick-place');
-      if (qiSel && qpSel) {
-        qiSel.innerHTML = state.items.filter(i => i.id !== 'item-other').map(i => `<option value="${i.id}">${i.icon} ${esc(i.name)}</option>`).join('');
-        qpSel.innerHTML = state.places.filter(p => p.id !== 'place-other').map(p => `<option value="${p.id}">${p.icon} ${esc(p.name)}</option>`).join('');
-      }
-      const qWrap = document.getElementById('teacher-quick-wrap');
-      if (qWrap) {
-        qWrap.innerHTML = '';
-        state.quickPresets.forEach(q => {
-          const tag = document.createElement('span');
-          tag.className = 'preset-tag';
-          tag.innerHTML = `<span>${q.itemIcon} ${esc(q.itemName)} → ${q.placeIcon} ${esc(q.placeName)}</span><button type="button" style="color:var(--orange); font-weight:900; padding:2px 6px;">✕</button>`;
-          tag.querySelector('button').onclick = async () => {
-            state.quickPresets = state.quickPresets.filter(x => x.id !== q.id);
+        tag.innerHTML = `<span>${item.icon} ${escapeHtml(item.name)}</span>`;
+        if (item.id !== 'item-other') {
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.textContent = '✕';
+          del.style.cssText = 'min-width:28px; min-height:28px; color:var(--orange-dark); font-weight:900;';
+          del.onclick = async () => {
+            state.items = state.items.filter(i => i.id !== item.id);
             await persistAll();
             renderTeacherPresets();
           };
-          qWrap.appendChild(tag);
-        });
-      }
+          tag.appendChild(del);
+        }
+        itemsWrap.appendChild(tag);
+      });
+
+      // 2. ばしょ一覧（実物写真設定つき）
+      const placesWrap = document.getElementById('teacher-places-wrap');
+      placesWrap.innerHTML = '';
+      state.places.forEach(place => {
+        const row = document.createElement('div');
+        row.className = 'row-between';
+        row.style.cssText = 'background:var(--bg-cream); border:2px solid var(--border-soft); border-radius:14px; padding:10px 12px;';
+        row.innerHTML = `
+          <div class="row">
+            ${place.photo ? `<img src="${place.photo}" alt="" class="place-mini-thumb">` : ''}
+            <span style="font-size:16px; font-weight:900;">${place.icon} ${escapeHtml(place.name)}</span>
+          </div>
+          <div class="row">
+            <button type="button" class="btn btn-blue-soft btn-plc-photo" style="min-height:40px; padding:6px 10px; font-size:12px;">
+              📷 ${place.photo ? '写真を変更' : '写真を設定'}
+            </button>
+            ${place.photo ? `<button type="button" class="btn btn-gray btn-plc-nophoto" style="min-height:40px; padding:6px 10px; font-size:12px;">写真削除</button>` : ''}
+            ${place.id !== 'place-other' ? `<button type="button" class="btn btn-gray btn-plc-del" style="min-height:40px; padding:6px 10px; font-size:12px; color:var(--orange-dark);">✕ 削除</button>` : ''}
+          </div>
+        `;
+        row.querySelector('.btn-plc-photo').onclick = () => {
+          state.targetPlacePhotoId = place.id;
+          const fileInp = document.getElementById('place-photo-file-input');
+          fileInp.value = '';
+          fileInp.click();
+        };
+        const noPhotoBtn = row.querySelector('.btn-plc-nophoto');
+        if (noPhotoBtn) {
+          noPhotoBtn.onclick = async () => {
+            place.photo = null;
+            await persistAll();
+            renderTeacherPresets();
+            showToast('場所の写真を削除しました', false);
+          };
+        }
+        const delBtn = row.querySelector('.btn-plc-del');
+        if (delBtn) {
+          delBtn.onclick = async () => {
+            state.places = state.places.filter(p => p.id !== place.id);
+            await persistAll();
+            renderTeacherPresets();
+          };
+        }
+        placesWrap.appendChild(row);
+      });
+
+      // 3. いつもの（ワンタップ記録）選択肢＆一覧
+      const qItemSel = document.getElementById('new-quick-item');
+      const qPlaceSel = document.getElementById('new-quick-place');
+      qItemSel.innerHTML = state.items.filter(i => i.id !== 'item-other').map(i => `<option value="${i.id}">${i.icon} ${escapeHtml(i.name)}</option>`).join('');
+      qPlaceSel.innerHTML = state.places.filter(p => p.id !== 'place-other').map(p => `<option value="${p.id}">${p.icon} ${escapeHtml(p.name)}</option>`).join('');
+
+      const qWrap = document.getElementById('teacher-quick-wrap');
+      qWrap.innerHTML = '';
+      state.quickPresets.forEach(q => {
+        const tag = document.createElement('div');
+        tag.className = 'preset-tag';
+        tag.style.borderColor = 'var(--orange)';
+        tag.innerHTML = `<span>${q.itemIcon} ${escapeHtml(q.itemName)} ➔ ${q.placeIcon} ${escapeHtml(q.placeName)}</span>`;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.textContent = '✕';
+        del.style.cssText = 'min-width:28px; min-height:28px; color:var(--orange-dark); font-weight:900;';
+        del.onclick = async () => {
+          state.quickPresets = state.quickPresets.filter(x => x.id !== q.id);
+          await persistAll();
+          renderTeacherPresets();
+        };
+        tag.appendChild(del);
+        qWrap.appendChild(tag);
+      });
+    }
+
+    async function addPresetItem() {
+      const nameInp = document.getElementById('new-item-name');
+      const name = nameInp.value.trim();
+      if (!name) return;
+      const icon = document.getElementById('new-item-icon').value;
+      const otherIdx = state.items.findIndex(i => i.id === 'item-other');
+      const newObj = { id: 'item-' + Date.now(), name, icon };
+      if (otherIdx >= 0) state.items.splice(otherIdx, 0, newObj);
+      else state.items.push(newObj);
+      await persistAll();
+      nameInp.value = '';
+      renderTeacherPresets();
+      showToast(`「${name}」を追加しました`, false);
+    }
+
+    async function addPresetPlace() {
+      const nameInp = document.getElementById('new-place-name');
+      const name = nameInp.value.trim();
+      if (!name) return;
+      const icon = document.getElementById('new-place-icon').value;
+      const otherIdx = state.places.findIndex(p => p.id === 'place-other');
+      const newObj = { id: 'place-' + Date.now(), name, icon, photo: null };
+      if (otherIdx >= 0) state.places.splice(otherIdx, 0, newObj);
+      else state.places.push(newObj);
+      await persistAll();
+      nameInp.value = '';
+      renderTeacherPresets();
+      showToast(`「${name}」を追加しました`, false);
     }
 
     async function addQuickPreset() {
-      const item = state.items.find(i => i.id === document.getElementById('new-quick-item').value);
-      const place = state.places.find(p => p.id === document.getElementById('new-quick-place').value);
-      if (!item || !place) return;
+      const itemObj = state.items.find(i => i.id === document.getElementById('new-quick-item').value);
+      const placeObj = state.places.find(p => p.id === document.getElementById('new-quick-place').value);
+      if (!itemObj || !placeObj) return;
       state.quickPresets.push({
         id: 'q-' + Date.now(),
-        itemName: item.name,
-        itemIcon: item.icon,
-        placeName: place.name,
-        placeIcon: place.icon
+        itemName: itemObj.name,
+        itemIcon: itemObj.icon,
+        placeName: placeObj.name,
+        placeIcon: placeObj.icon
       });
       await persistAll();
       renderTeacherPresets();
-      showToast('ワンタップ項目を追加しました', false);
+      showToast('ワンタップ記録を追加しました', false);
     }
 
     function handlePlacePhotoFile(e) {
       const file = e.target.files[0];
       if (!file || !state.targetPlacePhotoId) return;
-      const place = state.places.find(p => p.id === state.targetPlacePhotoId);
-      if (!place) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
         const img = new Image();
@@ -2604,41 +3092,21 @@
           let w = img.width, h = img.height;
           if (w > h && w > MAX) { h = Math.round(h * MAX / w); w = MAX; }
           else if (h > MAX) { w = Math.round(w * MAX / h); h = MAX; }
-          const cv = document.createElement('canvas');
-          cv.width = w; cv.height = h;
-          cv.getContext('2d').drawImage(img, 0, 0, w, h);
-          place.photo = cv.toDataURL('image/jpeg', 0.72);
-          await persistAll();
-          renderTeacherPresets();
-          showToast(`「${place.name}」の写真を設定しました`, false);
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          const plc = state.places.find(p => p.id === state.targetPlacePhotoId);
+          if (plc) {
+            plc.photo = dataUrl;
+            await persistAll();
+            renderTeacherPresets();
+            showToast(`「${plc.name}」の写真を設定しました`, false);
+          }
         };
         img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
-    }
-
-    async function addPresetItem() {
-      const name = document.getElementById('new-item-name').value.trim();
-      if (!name) return;
-      const icon = document.getElementById('new-item-icon').value;
-      const idx = state.items.findIndex(i => i.id === 'item-other');
-      const obj = { id: 'i-' + Date.now(), name, icon };
-      if (idx >= 0) state.items.splice(idx, 0, obj); else state.items.push(obj);
-      await persistAll();
-      document.getElementById('new-item-name').value = '';
-      renderTeacherPresets();
-    }
-
-    async function addPresetPlace() {
-      const name = document.getElementById('new-place-name').value.trim();
-      if (!name) return;
-      const icon = document.getElementById('new-place-icon').value;
-      const idx = state.places.findIndex(p => p.id === 'place-other');
-      const obj = { id: 'p-' + Date.now(), name, icon, photo: null };
-      if (idx >= 0) state.places.splice(idx, 0, obj); else state.places.push(obj);
-      await persistAll();
-      document.getElementById('new-place-name').value = '';
-      renderTeacherPresets();
     }
 
     function confirmResetPresets() {
@@ -2652,20 +3120,22 @@
       });
     }
 
-    // --- 先生タブ4：パスワード・バックアップ・CSV・初期化 ---
-    function renderPasswordSettings() {
+    // --- 先生タブ4：パスワード設定・バックアップ・CSV・全初期化 ---
+    function renderTeacherPasswordSettings() {
       const badge = document.getElementById('pw-status-badge');
       const saveBtn = document.getElementById('btn-pw-save');
       const resetBtn = document.getElementById('btn-pw-reset');
-      document.getElementById('pw-err').classList.add('hidden');
+      const hintInp = document.getElementById('pw-hint');
+      const errEl = document.getElementById('pw-err');
+      errEl.classList.add('hidden');
 
       if (state.teacherPassword) {
-        badge.textContent = '🔐 じぶんのパスワード（設定ずみ）';
+        badge.textContent = '🔐 カスタムパスワード（設定ずみ）';
         badge.style.background = 'var(--green-light)';
         badge.style.color = 'var(--green-dark)';
         saveBtn.textContent = 'パスワードを変更する';
         resetBtn.classList.remove('hidden');
-        document.getElementById('pw-hint').value = state.teacherPasswordHint || '';
+        if (!hintInp.value) hintInp.value = state.teacherPasswordHint || '';
       } else {
         badge.textContent = '🔢 かけ算クイズ（初期設定）';
         badge.style.background = 'var(--blue-light)';
@@ -2676,22 +3146,30 @@
     }
 
     async function saveTeacherPassword() {
-      const pw = document.getElementById('pw-new').value.trim();
-      const cf = document.getElementById('pw-confirm').value.trim();
+      const pw1 = document.getElementById('pw-new').value.trim();
+      const pw2 = document.getElementById('pw-confirm').value.trim();
       const hint = document.getElementById('pw-hint').value.trim();
-      const err = document.getElementById('pw-err');
+      const errEl = document.getElementById('pw-err');
 
-      if (!pw) { err.textContent = '新しいパスワードを入力してください。'; err.classList.remove('hidden'); return; }
-      if (pw !== cf) { err.textContent = '確認用パスワードが一致しません。'; err.classList.remove('hidden'); return; }
+      if (!pw1) {
+        errEl.textContent = '新しいパスワードを入力してください。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (pw1 !== pw2) {
+        errEl.textContent = '確認用パスワードが一致しません。';
+        errEl.classList.remove('hidden');
+        return;
+      }
 
-      err.classList.add('hidden');
-      state.teacherPassword = pw;
+      errEl.classList.add('hidden');
+      state.teacherPassword = pw1;
       state.teacherPasswordHint = hint;
       await persistAll();
       document.getElementById('pw-new').value = '';
       document.getElementById('pw-confirm').value = '';
-      renderPasswordSettings();
-      showToast('パスワードを設定しました！', false);
+      renderTeacherPasswordSettings();
+      showToast('先生画面のパスワードを設定しました！', false);
     }
 
     function confirmResetPwToQuiz() {
@@ -2702,8 +3180,8 @@
         document.getElementById('pw-confirm').value = '';
         document.getElementById('pw-hint').value = '';
         await persistAll();
-        renderPasswordSettings();
-        showToast('かけ算クイズに戻しました', false);
+        renderTeacherPasswordSettings();
+        showToast('ロック方式をかけ算クイズに戻しました', false);
       });
     }
 
@@ -2717,10 +3195,16 @@
         quickPresets: state.quickPresets,
         quietMode: state.quietMode,
         teacherPassword: state.teacherPassword,
-        teacherPasswordHint: state.teacherPasswordHint
+        teacherPasswordHint: state.teacherPasswordHint,
+        fixedStudentId: state.fixedStudentId
       };
-      downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
-        `oitayo-memo-backup-${new Date().toISOString().slice(0, 10)}.json`);
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `oitayo-memo-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     function importBackupJSON(e) {
@@ -2729,19 +3213,24 @@
       const reader = new FileReader();
       reader.onload = async (ev) => {
         try {
-          const d = JSON.parse(ev.target.result);
-          if (!Array.isArray(d.students) || !Array.isArray(d.records)) throw new Error('Invalid');
-          state.students = d.students;
-          state.records = d.records;
-          if (Array.isArray(d.items)) state.items = d.items;
-          if (Array.isArray(d.places)) state.places = d.places;
-          if (Array.isArray(d.quickPresets)) state.quickPresets = d.quickPresets;
-          if ('quietMode' in d) state.quietMode = Boolean(d.quietMode);
-          if ('teacherPassword' in d) state.teacherPassword = d.teacherPassword || null;
-          if ('teacherPasswordHint' in d) state.teacherPasswordHint = d.teacherPasswordHint || '';
+          const data = JSON.parse(ev.target.result);
+          if (!Array.isArray(data.students) || !Array.isArray(data.records)) throw new Error('Invalid');
+          state.students = data.students;
+          state.records = data.records;
+          if (Array.isArray(data.items)) state.items = data.items;
+          if (Array.isArray(data.places)) state.places = data.places;
+          if (Array.isArray(data.quickPresets)) state.quickPresets = data.quickPresets;
+          if ('quietMode' in data) state.quietMode = Boolean(data.quietMode);
+          if ('teacherPassword' in data) state.teacherPassword = data.teacherPassword || null;
+          if ('teacherPasswordHint' in data) state.teacherPasswordHint = data.teacherPasswordHint || '';
+          if ('fixedStudentId' in data) state.fixedStudentId = data.fixedStudentId || null;
+          if (state.fixedStudentId && !state.students.some(s => s.id === state.fixedStudentId)) {
+            state.fixedStudentId = null;
+          }
           applyQuietModeUI();
+          updateNavigationModeUI();
           await persistAll();
-          renderPasswordSettings();
+          switchTeacherTab('dashboard');
           showToast('バックアップから復元しました！', false);
         } catch (err) {
           showToast('JSONファイルの読み込みに失敗しました', false);
@@ -2765,12 +3254,17 @@
         ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
       });
       const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
-      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }),
-        `oitayo-memo-records-${new Date().toISOString().slice(0, 10)}.csv`);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `oitayo-memo-records-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     function confirmResetAllData() {
-      openConfirmModal('全データの初期化', 'すべての児童・記録・スタンプ・パスワード設定を消去して初期サンプルに戻します。よろしいですか？', async () => {
+      openConfirmModal('全データの初期化', 'すべての児童・記録・スタンプ・パスワード設定を消去し、初期サンプルに戻します。よろしいですか？', async () => {
         state.students = JSON.parse(JSON.stringify(SAMPLE_STUDENTS));
         state.records = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
         state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
@@ -2779,7 +3273,9 @@
         state.quietMode = false;
         state.teacherPassword = null;
         state.teacherPasswordHint = '';
+        state.fixedStudentId = null;
         applyQuietModeUI();
+        updateNavigationModeUI();
         await persistAll();
         showToast('全データを初期化しました', false);
         goHome();
@@ -2787,7 +3283,7 @@
     }
 
     // =========================================================
-    // 8. 共通モーダル・トースト・ユーティリティ
+    // 8. モーダル・トースト・ユーティリティ
     // =========================================================
     function openPhotoModal(src) {
       document.getElementById('modal-photo-img').src = src;
@@ -2804,11 +3300,14 @@
       const oldBtn = document.getElementById('confirm-ok-btn');
       const newBtn = oldBtn.cloneNode(true);
       oldBtn.parentNode.replaceChild(newBtn, oldBtn);
-      newBtn.onclick = async () => { closeModal('modal-confirm'); await onOk(); };
+      newBtn.onclick = async () => {
+        closeModal('modal-confirm');
+        await onOk();
+      };
       document.getElementById('modal-confirm').classList.remove('hidden');
     }
 
-    function showToast(msg, showUndo) {
+    function showToast(msg, showUndo = false) {
       document.getElementById('toast-msg').textContent = msg;
       document.getElementById('toast-undo-btn').classList.toggle('hidden', !showUndo);
       document.getElementById('toast').classList.remove('hidden');
@@ -2818,19 +3317,13 @@
 
     function hideToast() {
       document.getElementById('toast').classList.add('hidden');
-      if (state.toastTimer) { clearTimeout(state.toastTimer); state.toastTimer = null; }
+      if (state.toastTimer) {
+        clearTimeout(state.toastTimer);
+        state.toastTimer = null;
+      }
     }
 
-    function downloadBlob(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function fmtTime(ts) {
+    function formatFriendlyTime(ts) {
       const d = new Date(ts);
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -2843,74 +3336,124 @@
       return `${d.getMonth() + 1}/${d.getDate()} ${hh}:${mm}`;
     }
 
-    function esc(s) {
-      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
     }
 
     // =========================================================
-    // 9. 起動・イベント登録
+    // 9. 起動処理・イベントバインド
     // =========================================================
     async function boot() {
-      populateSelects();
-      await loadAll();
-      renderHome();
+      initPWA();
+      populateStudentSelects();
+      await loadAllData();
+      updateNavigationModeUI();
 
-      // ステップ1〜3
+      // 1人1台固定モードが有効な場合はホーム画面をスキップして直接個人画面へ
+      if (state.fixedStudentId && state.students.some(s => s.id === state.fixedStudentId)) {
+        enterStudent(state.fixedStudentId);
+      } else {
+        renderHomeStudents();
+      }
+
+      // 児童ステップ1〜3
       document.getElementById('custom-item-input').addEventListener('input', (e) => {
-        const v = e.target.value.trim();
-        if (v) { state.draft.itemId = 'item-other'; state.draft.itemName = v; state.draft.itemIcon = '✨'; renderItemChoices(); }
-        else if (state.draft.itemId === 'item-other') state.draft.itemName = '';
-        document.getElementById('btn-to-step2').disabled = !state.draft.itemName.trim();
+        const val = e.target.value.trim();
+        if (val) {
+          state.draft.itemId = 'item-other';
+          state.draft.itemName = val;
+          state.draft.itemIcon = '✨';
+          renderItemChoices();
+        } else if (state.draft.itemId === 'item-other') {
+          state.draft.itemName = '';
+        }
+        validateStep1();
       });
-      document.getElementById('btn-to-step2').onclick = () => {
+
+      document.getElementById('btn-to-step2').addEventListener('click', () => {
         document.getElementById('badge-selected-item').textContent = `${state.draft.itemIcon} ${state.draft.itemName}`;
         updateStep(2);
         speakText('どこに おいたか えらんでね');
-      };
-      document.getElementById('custom-place-input').addEventListener('input', (e) => {
-        const v = e.target.value.trim();
-        if (v) { state.draft.placeId = 'place-other'; state.draft.placeName = v; state.draft.placeIcon = '📍'; renderPlaceChoices(); }
-        else if (state.draft.placeId === 'place-other') state.draft.placeName = '';
-        document.getElementById('btn-to-step3').disabled = !state.draft.placeName.trim();
       });
-      document.getElementById('btn-back-step1').onclick = () => updateStep(1);
-      document.getElementById('btn-to-step3').onclick = () => {
-        document.getElementById('confirm-item-icon').textContent = state.draft.itemIcon;
-        document.getElementById('confirm-item-name').textContent = state.draft.itemName;
-        document.getElementById('confirm-place-icon').textContent = state.draft.placeIcon;
-        document.getElementById('confirm-place-name').textContent = state.draft.placeName;
-        document.getElementById('confirm-sentence').textContent = `「${state.draft.itemName}」を「${state.draft.placeName}」に おいたよ！`;
-        updateStep(3);
-        speakText(`${state.draft.itemName} を ${state.draft.placeName} に おいたよ。これで いいかな？`);
-      };
-      document.getElementById('btn-back-step2').onclick = () => updateStep(2);
-      document.getElementById('btn-speak-confirm').onclick = () => speakText(`${state.draft.itemName} を ${state.draft.placeName} に おいたよ`, true);
-      document.getElementById('photo-file-input').addEventListener('change', handlePhotoFile);
-      document.getElementById('btn-photo-clear').onclick = () => {
+
+      document.getElementById('custom-place-input').addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        if (val) {
+          state.draft.placeId = 'place-other';
+          state.draft.placeName = val;
+          state.draft.placeIcon = '📍';
+          renderPlaceChoices();
+        } else if (state.draft.placeId === 'place-other') {
+          state.draft.placeName = '';
+        }
+        validateStep2();
+      });
+
+      document.getElementById('btn-back-step1').addEventListener('click', () => updateStep(1));
+      document.getElementById('btn-to-step3').addEventListener('click', prepareConfirm);
+      document.getElementById('btn-back-step2').addEventListener('click', () => updateStep(2));
+      document.getElementById('btn-speak-confirm').addEventListener('click', () => {
+        speakText(`${state.draft.itemName} を ${state.draft.placeName} に おいたよ`, true);
+      });
+
+      document.getElementById('photo-file-input').addEventListener('change', handlePhotoSelect);
+      document.getElementById('btn-photo-clear').addEventListener('click', () => {
         state.draft.photo = null;
         document.getElementById('photo-file-input').value = '';
         document.getElementById('photo-preview-wrap').classList.add('hidden');
         document.getElementById('btn-photo-clear').classList.add('hidden');
-      };
-      document.getElementById('btn-save-record').onclick = saveStudentRecord;
-      document.getElementById('btn-record-more').onclick = resetDraft;
-      document.getElementById('btn-go-list').onclick = () => { resetDraft(); switchStudentTab('list'); };
+      });
 
-      // 検索・スタンプ・Undo
+      document.getElementById('btn-save-record').addEventListener('click', saveStudentRecord);
+      document.getElementById('btn-record-more').addEventListener('click', resetDraft);
+      document.getElementById('btn-go-list').addEventListener('click', () => {
+        resetDraft();
+        switchStudentTab('list');
+      });
+
+      // 児童検索・スタンプページ
       document.getElementById('student-search-input').addEventListener('input', (e) => {
         state.studentSearch = e.target.value;
         renderStudentRecords();
       });
-      document.getElementById('place-photo-file-input').addEventListener('change', handlePlacePhotoFile);
-      document.getElementById('btn-stamp-prev').onclick = () => { if (state.stampPage > 1) { state.stampPage--; renderStampSheet(); } };
-      document.getElementById('btn-stamp-next').onclick = () => { state.stampPage++; renderStampSheet(); };
-      document.getElementById('toast-undo-btn').onclick = undoTaken;
+      document.getElementById('btn-stamp-prev').addEventListener('click', () => {
+        if (state.stampPage > 1) {
+          state.stampPage--;
+          renderStampSheet();
+        }
+      });
+      document.getElementById('btn-stamp-next').addEventListener('click', () => {
+        state.stampPage++;
+        renderStampSheet();
+      });
+
+      // トーストUndo
+      document.getElementById('toast-undo-btn').addEventListener('click', undoLastAction);
 
       // 先生検索
       ['t-search-input', 't-filter-student', 't-filter-place'].forEach(id => {
         document.getElementById(id).addEventListener('input', renderTeacherRecords);
         document.getElementById(id).addEventListener('change', renderTeacherRecords);
       });
+
+      // 先生画面の入力欄でEnterキー登録対応
+      document.getElementById('new-stu-name').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') addStudent();
+      });
+      document.getElementById('new-item-name').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') addPresetItem();
+      });
+      document.getElementById('new-place-name').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') addPresetPlace();
+      });
+
+      // 場所の実物写真ファイル入力
+      document.getElementById('place-photo-file-input').addEventListener('change', handlePlacePhotoFile);
 
       // ロック解除Enterキー対応
       ['lock-quiz-input', 'lock-pw-input'].forEach(id => {
@@ -2919,32 +3462,38 @@
         });
       });
 
-      // 3秒長押しリセット
+      // パスワード忘れた場合の3秒長押しリセット
       const lpBtn = document.getElementById('btn-longpress-reset');
       const lpBar = document.getElementById('longpress-bar');
-      let lpTimer = null, lpStart = 0;
-      const stopLP = () => { if (lpTimer) { clearInterval(lpTimer); lpTimer = null; } lpBar.style.width = '0%'; };
+      let lpTimer = null;
+      let lpStart = 0;
+
+      const cancelLP = () => {
+        if (lpTimer) { clearInterval(lpTimer); lpTimer = null; }
+        lpBar.style.width = '0%';
+      };
       const startLP = (e) => {
         e.preventDefault();
-        stopLP();
+        cancelLP();
         lpStart = Date.now();
         lpTimer = setInterval(async () => {
-          const elapsed = Date.now() - lpStart;
-          lpBar.style.width = Math.min(100, (elapsed / 3000) * 100) + '%';
-          if (elapsed >= 3000) {
-            stopLP();
+          const pct = Math.min(100, ((Date.now() - lpStart) / 3000) * 100);
+          lpBar.style.width = `${pct}%`;
+          if (pct >= 100) {
+            cancelLP();
             state.teacherPassword = null;
             state.teacherPasswordHint = '';
             await persistAll();
-            showToast('かけ算クイズに戻しました', false);
+            showToast('ロック方式を初期設定（かけ算クイズ）に戻しました', false);
             openTeacherLockModal();
           }
         }, 40);
       };
+
       lpBtn.addEventListener('pointerdown', startLP);
-      lpBtn.addEventListener('pointerup', stopLP);
-      lpBtn.addEventListener('pointerleave', stopLP);
-      lpBtn.addEventListener('pointercancel', stopLP);
+      lpBtn.addEventListener('pointerup', cancelLP);
+      lpBtn.addEventListener('pointerleave', cancelLP);
+      lpBtn.addEventListener('pointercancel', cancelLP);
     }
 
     window.addEventListener('DOMContentLoaded', boot);
