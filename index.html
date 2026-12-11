@@ -45,6 +45,38 @@
       --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.10);
     }
 
+    /* しずかモード（視覚刺激を抑えた穏やかな配色・動き停止） */
+    body.quiet-mode {
+      --bg-cream: #F5F4F0;
+      --bg-warm: #EAE8E1;
+      --bg-card: #FAF9F6;
+      --ink: #33353A;
+      --sub-ink: #666870;
+      --border-soft: #CFCBC0;
+      --blue: #5C7A99;
+      --blue-dark: #455E78;
+      --blue-light: #E8EEF3;
+      --green: #5E8068;
+      --green-dark: #46614E;
+      --green-light: #E9F0EB;
+      --orange: #A67553;
+      --orange-dark: #855B3E;
+      --orange-light: #F4ECE6;
+      --yellow: #B59F5B;
+      --yellow-light: #F5F2E6;
+    }
+
+    body.quiet-mode *,
+    body.quiet-mode *::before,
+    body.quiet-mode *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+
+    body.quiet-mode button:active:not(:disabled) {
+      transform: none !important;
+    }
+
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -444,6 +476,63 @@
       background: var(--green-light);
     }
 
+    .place-photo-thumb {
+      width: 100%;
+      height: 74px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 2px solid var(--border-soft);
+    }
+
+    .place-mini-thumb {
+      width: 36px;
+      height: 36px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      flex-shrink: 0;
+    }
+
+    /* いつものワンタップエリア */
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .quick-btn {
+      min-height: 76px;
+      padding: 10px;
+      border-radius: 18px;
+      background: #FFFFFF;
+      border: 3px solid var(--orange);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+    .quick-btn:hover {
+      background: var(--orange-light);
+    }
+
+    /* かえりじたく進捗バー */
+    .progress-track {
+      width: 100%;
+      height: 18px;
+      background: var(--bg-warm);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 2px solid var(--border-soft);
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--green);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
     .confirm-box {
       background: #FFFFFF;
       border: 4px solid var(--orange);
@@ -550,7 +639,7 @@
       font-size: 32px;
     }
 
-    /* 下部ナビゲーション（児童用3タブ） */
+    /* 下部ナビゲーション（児童用4タブ） */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -565,7 +654,7 @@
       max-width: 900px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       height: 78px;
     }
     .nav-tab {
@@ -574,7 +663,7 @@
       align-items: center;
       justify-content: center;
       gap: 2px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 800;
       color: var(--sub-ink);
       border-top: 4px solid transparent;
@@ -785,6 +874,10 @@
             <span class="tts-icon">🔇</span>
             <span class="tts-text">よみあげ OFF</span>
           </button>
+          <button type="button" class="btn btn-gray quiet-btn" onclick="toggleQuietMode()">
+            <span class="quiet-icon">🌙</span>
+            <span class="quiet-text">しずか OFF</span>
+          </button>
           <button type="button" class="btn btn-blue-soft" onclick="openTeacherLockModal()">
             <span>👩‍🏫</span>
             <span>せんせい</span>
@@ -828,6 +921,10 @@
             <span class="tts-icon">🔇</span>
             <span class="tts-text">よみあげ OFF</span>
           </button>
+          <button type="button" class="btn btn-gray quiet-btn" onclick="toggleQuietMode()">
+            <span class="quiet-icon">🌙</span>
+            <span class="quiet-text">しずか OFF</span>
+          </button>
         </div>
       </div>
     </header>
@@ -835,6 +932,14 @@
     <main class="main-container">
       <!-- タブ1：📝 おいたよ！ -->
       <section id="stab-record" class="stack">
+        <!-- ⚡ いつもの（ワンタップ記録） -->
+        <div id="quick-presets-card" class="card stack-sm" style="border-color:var(--orange); background:var(--orange-light);">
+          <div class="row-between">
+            <h2 style="margin:0; font-size:18px; font-weight:900; color:var(--orange-dark);">⚡ いつもの（1かい おすだけ！）</h2>
+          </div>
+          <div id="quick-presets-grid" class="quick-grid"></div>
+        </div>
+
         <div class="card">
           <div class="stepper">
             <div class="step-node">
@@ -965,7 +1070,29 @@
         </div>
       </section>
 
-      <!-- タブ3：⭐ スタンプ -->
+      <!-- タブ3：🏠 かえりじたく（忘れ物防止チェック） -->
+      <section id="stab-kaeri" class="stack hidden">
+        <div class="card stack-sm" style="border-color:var(--green);">
+          <div class="row-between">
+            <h2 style="margin:0; font-size:22px; font-weight:900;">🏠 かえりじたく チェック</h2>
+            <span id="kaeri-remain-badge" class="count-pill" style="background:var(--orange-light); color:var(--orange-dark); font-size:16px;">あと 0こ！</span>
+          </div>
+          <p style="margin:0; font-size:14px; font-weight:700; color:var(--sub-ink);">ランドセルに いれたら ボタンを おして けしていこう！</p>
+          <div class="progress-track">
+            <div id="kaeri-progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div id="kaeri-list-wrap" class="stack"></div>
+
+        <div id="kaeri-done-card" class="card hidden" style="text-align:center; border:4px solid var(--green); background:var(--green-light); padding:32px 18px;">
+          <div style="font-size:64px;">🎉</div>
+          <h2 style="margin:8px 0; font-size:24px; font-weight:900; color:var(--green-dark);">かえりじたく かんりょう！</h2>
+          <p style="margin:0; font-size:16px; font-weight:800;">わすれもの なし！気をつけて かえってね！</p>
+        </div>
+      </section>
+
+      <!-- タブ4：⭐ スタンプ -->
       <section id="stab-stamp" class="stack hidden">
         <div class="card stack" style="border-color:var(--yellow);">
           <div class="row-between">
@@ -994,6 +1121,10 @@
         <button id="nav-list" type="button" class="nav-tab" onclick="switchStudentTab('list')">
           <span class="nav-emoji">🎒</span>
           <span>いま あるもの</span>
+        </button>
+        <button id="nav-kaeri" type="button" class="nav-tab" onclick="switchStudentTab('kaeri')">
+          <span class="nav-emoji">🏠</span>
+          <span>かえりじたく</span>
         </button>
         <button id="nav-stamp" type="button" class="nav-tab" onclick="switchStudentTab('stamp')">
           <span class="nav-emoji">⭐</span>
@@ -1090,7 +1221,7 @@
         </div>
 
         <div class="card stack">
-          <h3 style="margin:0; color:var(--green); font-size:18px; font-weight:900;">📍 ばしょ一覧</h3>
+          <h3 style="margin:0; color:var(--green); font-size:18px; font-weight:900;">📍 ばしょ一覧（実物の写真も設定できます）</h3>
           <div class="row">
             <select id="new-place-icon" class="select" style="width:90px;">
               <option>📍</option><option>🪑</option><option>🗄️</option><option>📥</option>
@@ -1100,7 +1231,19 @@
             <input id="new-place-name" class="input" style="flex:1;" type="text" placeholder="ばしょの名前">
             <button type="button" class="btn btn-green" onclick="addPresetPlace()">＋ ついか</button>
           </div>
-          <div id="teacher-places-wrap" class="row"></div>
+          <input id="place-photo-file-input" type="file" accept="image/*" class="hidden">
+          <div id="teacher-places-wrap" class="stack-sm"></div>
+        </div>
+
+        <!-- ⚡ いつもの（ワンタップ記録）編集 -->
+        <div class="card stack" style="border-color:var(--orange);">
+          <h3 style="margin:0; color:var(--orange-dark); font-size:18px; font-weight:900;">⚡ いつもの（ワンタップ記録）一覧</h3>
+          <div class="grid-3">
+            <select id="new-quick-item" class="select"></select>
+            <select id="new-quick-place" class="select"></select>
+            <button type="button" class="btn btn-orange" onclick="addQuickPreset()">＋ ワンタップ追加</button>
+          </div>
+          <div id="teacher-quick-wrap" class="row"></div>
         </div>
       </section>
 
@@ -1335,15 +1478,22 @@
     ];
 
     const DEFAULT_PLACES = [
-      { id: 'p1', name: 'つくえの なか',     icon: '🪑' },
-      { id: 'p2', name: 'ロッカー',          icon: '🗄️' },
-      { id: 'p3', name: 'ていしゅつボックス', icon: '📥' },
-      { id: 'p4', name: 'げたばこ',          icon: '👞' },
-      { id: 'p5', name: 'ランドセル',        icon: '🎒' },
-      { id: 'p6', name: 'せんせいの つくえ',  icon: '👩‍🏫' },
-      { id: 'p7', name: 'ろうかの フック',    icon: '🪝' },
-      { id: 'p8', name: 'たいいくかん',      icon: '🏀' },
-      { id: 'place-other', name: 'そのほか', icon: '📍' }
+      { id: 'p1', name: 'つくえの なか',     icon: '🪑', photo: null },
+      { id: 'p2', name: 'ロッカー',          icon: '🗄️', photo: null },
+      { id: 'p3', name: 'ていしゅつボックス', icon: '📥', photo: null },
+      { id: 'p4', name: 'げたばこ',          icon: '👞', photo: null },
+      { id: 'p5', name: 'ランドセル',        icon: '🎒', photo: null },
+      { id: 'p6', name: 'せんせいの つくえ',  icon: '👩‍🏫', photo: null },
+      { id: 'p7', name: 'ろうかの フック',    icon: '🪝', photo: null },
+      { id: 'p8', name: 'たいいくかん',      icon: '🏀', photo: null },
+      { id: 'place-other', name: 'そのほか', icon: '📍', photo: null }
+    ];
+
+    const DEFAULT_QUICK_PRESETS = [
+      { id: 'q1', itemName: 'れんらくぶくろ', itemIcon: '📁', placeName: 'ていしゅつボックス', placeIcon: '📥' },
+      { id: 'q2', itemName: 'たいいくぎ',     itemIcon: '👕', placeName: 'ロッカー',          placeIcon: '🗄️' },
+      { id: 'q3', itemName: 'うわばき',       itemIcon: '👟', placeName: 'げたばこ',          placeIcon: '👞' },
+      { id: 'q4', itemName: 'すいとう',       itemIcon: '🥤', placeName: 'つくえの よこ',     placeIcon: '🪑' }
     ];
 
     const SAMPLE_STUDENTS = [
@@ -1366,6 +1516,8 @@
       records: [],
       items: [],
       places: [],
+      quickPresets: [],
+      quietMode: false,
       teacherPassword: null,
       teacherPasswordHint: '',
       // UI状態
@@ -1378,7 +1530,9 @@
       studentSearch: '',
       studentPlaceFilter: 'ALL',
       stampPage: 1,
-      lastTakenId: null,
+      lastUndoAction: null, // { type: 'taken'|'quickAdd', recordId, studentId }
+      kaeriInitialCount: 0,
+      targetPlacePhotoId: null,
       toastTimer: null,
       lockAnswer: 56,
       storageEngine: 'IndexedDB'
@@ -1432,6 +1586,8 @@
         records: state.records,
         items: state.items,
         places: state.places,
+        quickPresets: state.quickPresets,
+        quietMode: state.quietMode,
         teacherPassword: state.teacherPassword,
         teacherPasswordHint: state.teacherPasswordHint,
         updatedAt: Date.now()
@@ -1489,6 +1645,8 @@
         state.records = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
         state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
         state.places = JSON.parse(JSON.stringify(DEFAULT_PLACES));
+        state.quickPresets = JSON.parse(JSON.stringify(DEFAULT_QUICK_PRESETS));
+        state.quietMode = false;
         state.teacherPassword = null;
         state.teacherPasswordHint = '';
         await persistAll();
@@ -1497,9 +1655,12 @@
         state.records = Array.isArray(data.records) ? data.records : [];
         state.items = Array.isArray(data.items) ? data.items : JSON.parse(JSON.stringify(DEFAULT_ITEMS));
         state.places = Array.isArray(data.places) ? data.places : JSON.parse(JSON.stringify(DEFAULT_PLACES));
+        state.quickPresets = Array.isArray(data.quickPresets) ? data.quickPresets : JSON.parse(JSON.stringify(DEFAULT_QUICK_PRESETS));
+        state.quietMode = Boolean(data.quietMode);
         state.teacherPassword = data.teacherPassword || null;
         state.teacherPasswordHint = data.teacherPasswordHint || '';
       }
+      applyQuietModeUI();
       setSaveStatus('saved');
     }
 
@@ -1530,15 +1691,34 @@
       else if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     }
 
-    // =========================================================
-    // 5. 画面遷移・ホーム画面
-    // =========================================================
+    function applyQuietModeUI() {
+      document.body.classList.toggle('quiet-mode', state.quietMode);
+      document.querySelectorAll('.quiet-btn').forEach(btn => {
+        btn.className = state.quietMode ? 'btn btn-blue-soft quiet-btn' : 'btn btn-gray quiet-btn';
+        btn.querySelector('.quiet-text').textContent = state.quietMode ? 'しずか ON' : 'しずか OFF';
+      });
+    }
+
+    async function toggleQuietMode() {
+      state.quietMode = !state.quietMode;
+      applyQuietModeUI();
+      await persistAll();
+      showToast(state.quietMode ? 'しずかモードを オンに したよ' : 'しずかモードを オフに したよ', false);
+    }
+
+    // 場所名から登録済みの実物写真を取得するヘルパー
+    function getPlacePhotoByName(placeName) {
+      const p = state.places.find(x => x.name === placeName && x.photo);
+      return p ? p.photo : null;
+    }
+
+    // 画面切り替え（ホーム / 児童 / 先生）
     function showScreen(name) {
       state.screen = name;
-      document.getElementById('screen-home').classList.toggle('hidden', name !== 'home');
-      document.getElementById('screen-student').classList.toggle('hidden', name !== 'student');
-      document.getElementById('screen-teacher').classList.toggle('hidden', name !== 'teacher');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      ['home', 'student', 'teacher'].forEach(s => {
+        document.getElementById(`screen-${s}`).classList.toggle('hidden', s !== name);
+      });
+      window.scrollTo({ top: 0, behavior: state.quietMode ? 'auto' : 'smooth' });
     }
 
     function goHome() {
@@ -1603,14 +1783,67 @@
     // =========================================================
     function switchStudentTab(tab) {
       state.studentTab = tab;
-      ['record', 'list', 'stamp'].forEach(t => {
+      ['record', 'list', 'kaeri', 'stamp'].forEach(t => {
         document.getElementById(`stab-${t}`).classList.toggle('hidden', t !== tab);
         document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
       });
-      if (tab === 'record') { renderItemChoices(); renderPlaceChoices(); }
+      if (tab === 'record') { renderQuickPresets(); renderItemChoices(); renderPlaceChoices(); }
       else if (tab === 'list') { renderStudentPlaceFilters(); renderStudentRecords(); }
+      else if (tab === 'kaeri') {
+        const activeCnt = state.records.filter(r => r.studentId === state.currentStudentId && r.status === 'active').length;
+        state.kaeriInitialCount = Math.max(activeCnt, state.kaeriInitialCount || 0);
+        if (activeCnt === 0) state.kaeriInitialCount = 0;
+        renderKaeriList();
+      }
       else if (tab === 'stamp') { renderStampSheet(); }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: state.quietMode ? 'auto' : 'smooth' });
+    }
+
+    // --- いつもの（ワンタップ記録） ---
+    function renderQuickPresets() {
+      const card = document.getElementById('quick-presets-card');
+      const grid = document.getElementById('quick-presets-grid');
+      if (!state.quickPresets || state.quickPresets.length === 0) {
+        card.classList.add('hidden');
+        return;
+      }
+      card.classList.remove('hidden');
+      grid.innerHTML = '';
+      state.quickPresets.forEach(q => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'quick-btn';
+        btn.innerHTML = `
+          <div style="font-size:22px; line-height:1;">${q.itemIcon} ➔ ${q.placeIcon}</div>
+          <div style="font-size:13px; font-weight:900; line-height:1.25;">${esc(q.itemName)}<br><span style="color:var(--green-dark);">→ ${esc(q.placeName)}</span></div>
+        `;
+        btn.onclick = () => executeQuickRecord(q);
+        grid.appendChild(btn);
+      });
+    }
+
+    async function executeQuickRecord(q) {
+      const stu = state.students.find(s => s.id === state.currentStudentId);
+      if (!stu) return;
+      const rec = {
+        id: 'rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        studentId: stu.id,
+        itemName: q.itemName,
+        itemIcon: q.itemIcon,
+        placeName: q.placeName,
+        placeIcon: q.placeIcon,
+        photo: null,
+        status: 'active',
+        createdAt: Date.now(),
+        takenAt: null
+      };
+      state.records.unshift(rec);
+      stu.stamps = (stu.stamps || 0) + 1;
+      await persistAll();
+
+      state.lastUndoAction = { type: 'quickAdd', recordId: rec.id, studentId: stu.id };
+      speakText(`${q.itemName} を ${q.placeName} に きろくしたよ`);
+      showToast(`⭐「${q.itemName}」を きろくしたよ！`, true);
     }
 
     function updateStep(step) {
@@ -1661,7 +1894,10 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'choice-btn' + (state.draft.placeId === place.id ? ' selected-green' : '');
-        btn.innerHTML = `<span class="emoji">${place.icon}</span><span class="label">${esc(place.name)}</span>`;
+        const visual = place.photo
+          ? `<img src="${place.photo}" alt="${esc(place.name)}" class="place-photo-thumb">`
+          : `<span class="emoji">${place.icon}</span>`;
+        btn.innerHTML = `${visual}<span class="label">${esc(place.name)}</span>`;
         btn.onclick = () => {
           state.draft.placeId = place.id;
           state.draft.placeIcon = place.icon;
@@ -1787,6 +2023,10 @@
       list.forEach(rec => {
         const card = document.createElement('div');
         card.className = 'card stack-sm';
+        const placePhoto = getPlacePhotoByName(rec.placeName);
+        const placeVisual = placePhoto
+          ? `<img src="${placePhoto}" alt="" class="place-mini-thumb" onclick="openPhotoModal('${placePhoto}')">`
+          : `<span style="font-size:28px;">${rec.placeIcon}</span>`;
         card.innerHTML = `
           <div class="row-between">
             <span style="font-size:13px; font-weight:800; color:var(--sub-ink);">🕒 ${fmtTime(rec.createdAt)}</span>
@@ -1799,7 +2039,7 @@
             </div>
             <span style="font-size:22px; font-weight:900; color:var(--blue);">➔</span>
             <div class="record-side right">
-              <span style="font-size:28px;">${rec.placeIcon}</span>
+              ${placeVisual}
               <span class="record-text" style="color:var(--green-dark);">${esc(rec.placeName)}</span>
             </div>
           </div>
@@ -1812,33 +2052,99 @@
       });
     }
 
+    // --- かえりじたくチェックリスト ---
+    function renderKaeriList() {
+      const wrap = document.getElementById('kaeri-list-wrap');
+      const doneCard = document.getElementById('kaeri-done-card');
+      const badge = document.getElementById('kaeri-remain-badge');
+      const fill = document.getElementById('kaeri-progress-fill');
+
+      const activeList = state.records
+        .filter(r => r.studentId === state.currentStudentId && r.status === 'active')
+        .sort((a, b) => b.createdAt - a.createdAt);
+
+      const remain = activeList.length;
+      const total = Math.max(state.kaeriInitialCount || 0, remain);
+      const pct = total === 0 ? 100 : Math.round(((total - remain) / total) * 100);
+
+      badge.textContent = remain === 0 ? 'かんりょう！' : `あと ${remain}こ！`;
+      fill.style.width = pct + '%';
+
+      wrap.innerHTML = '';
+      if (remain === 0) {
+        doneCard.classList.remove('hidden');
+        return;
+      }
+      doneCard.classList.add('hidden');
+
+      activeList.forEach(rec => {
+        const card = document.createElement('div');
+        card.className = 'card stack-sm';
+        const placePhoto = getPlacePhotoByName(rec.placeName);
+        const placeVisual = placePhoto
+          ? `<img src="${placePhoto}" alt="" class="place-mini-thumb" onclick="openPhotoModal('${placePhoto}')">`
+          : `<span style="font-size:28px;">${rec.placeIcon}</span>`;
+
+        card.innerHTML = `
+          <div class="record-pair">
+            <div class="record-side">
+              <span style="font-size:34px;">${rec.itemIcon}</span>
+              <span class="record-text">${esc(rec.itemName)}</span>
+            </div>
+            <span style="font-size:20px; font-weight:900; color:var(--blue);">➔</span>
+            <div class="record-side right">
+              ${placeVisual}
+              <span class="record-text" style="color:var(--green-dark);">${esc(rec.placeName)}</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-green btn-lg btn-full btn-kaeri-ok">🎒 ランドセルに いれた！</button>
+        `;
+        card.querySelector('.btn-kaeri-ok').onclick = () => markTaken(rec.id, true);
+        wrap.appendChild(card);
+      });
+    }
+
     async function markTaken(id, withUndo) {
       const rec = state.records.find(r => r.id === id);
       if (!rec) return;
       rec.status = 'taken';
       rec.takenAt = Date.now();
       await persistAll();
-      if (state.screen === 'student') { renderStudentPlaceFilters(); renderStudentRecords(); }
-      else if (state.screen === 'teacher') { renderTeacherDashboard(); }
+      if (state.screen === 'student') {
+        renderStudentPlaceFilters();
+        renderStudentRecords();
+        renderKaeriList();
+      } else if (state.screen === 'teacher') {
+        renderTeacherDashboard();
+      }
       if (withUndo) {
-        state.lastTakenId = id;
-        speakText(`${rec.itemName} を とったよ`);
-        showToast(`「${rec.itemName}」を とったよ！`, true);
+        state.lastUndoAction = { type: 'taken', recordId: id, studentId: rec.studentId };
+        speakText(`${rec.itemName} を しまったよ`);
+        showToast(`「${rec.itemName}」を しまったよ！`, true);
       }
     }
 
     async function undoTaken() {
-      if (!state.lastTakenId) return;
-      const rec = state.records.find(r => r.id === state.lastTakenId);
-      if (rec) {
-        rec.status = 'active';
-        rec.takenAt = null;
+      if (!state.lastUndoAction) return;
+      const act = state.lastUndoAction;
+      if (act.type === 'taken') {
+        const rec = state.records.find(r => r.id === act.recordId);
+        if (rec) {
+          rec.status = 'active';
+          rec.takenAt = null;
+          await persistAll();
+        }
+      } else if (act.type === 'quickAdd') {
+        state.records = state.records.filter(r => r.id !== act.recordId);
+        const stu = state.students.find(s => s.id === act.studentId);
+        if (stu && stu.stamps > 0) stu.stamps -= 1;
         await persistAll();
-        renderStudentPlaceFilters();
-        renderStudentRecords();
-        speakText('もとに もどしたよ');
       }
-      state.lastTakenId = null;
+      renderStudentPlaceFilters();
+      renderStudentRecords();
+      renderKaeriList();
+      speakText('もとに もどしたよ');
+      state.lastUndoAction = null;
       hideToast();
     }
 
@@ -2206,18 +2512,109 @@
       const pWrap = document.getElementById('teacher-places-wrap');
       pWrap.innerHTML = '';
       state.places.forEach(place => {
-        const tag = document.createElement('span');
-        tag.className = 'preset-tag';
-        tag.innerHTML = `<span>${place.icon} ${esc(place.name)}</span>` +
-          (place.id !== 'place-other' ? `<button type="button" style="color:var(--orange); font-weight:900; padding:2px 6px;">✕</button>` : '');
-        const del = tag.querySelector('button');
-        if (del) del.onclick = async () => {
+        const row = document.createElement('div');
+        row.className = 'row-between';
+        row.style.cssText = 'background:var(--bg-cream); border:2px solid var(--border-soft); border-radius:14px; padding:8px 12px;';
+        const thumb = place.photo
+          ? `<img src="${place.photo}" alt="" class="place-mini-thumb" onclick="openPhotoModal('${place.photo}')">`
+          : `<span style="font-size:24px;">${place.icon}</span>`;
+        row.innerHTML = `
+          <div class="row">
+            ${thumb}
+            <span style="font-weight:900; font-size:15px;">${esc(place.name)}</span>
+          </div>
+          <div class="row">
+            <button type="button" class="btn btn-green-soft btn-set-photo" style="min-height:40px; padding:4px 10px; font-size:12px;">📷 しゃしん</button>
+            ${place.photo ? `<button type="button" class="btn btn-gray btn-del-photo" style="min-height:40px; padding:4px 10px; font-size:12px;">🗑️ 写真けす</button>` : ''}
+            ${place.id !== 'place-other' ? `<button type="button" class="btn btn-gray btn-del-place" style="min-height:40px; padding:4px 10px; font-size:12px; color:var(--orange);">✕ 削除</button>` : ''}
+          </div>
+        `;
+        row.querySelector('.btn-set-photo').onclick = () => {
+          state.targetPlacePhotoId = place.id;
+          const inp = document.getElementById('place-photo-file-input');
+          inp.value = '';
+          inp.click();
+        };
+        const delPhoto = row.querySelector('.btn-del-photo');
+        if (delPhoto) delPhoto.onclick = async () => {
+          place.photo = null;
+          await persistAll();
+          renderTeacherPresets();
+          showToast('場所の写真を削除しました', false);
+        };
+        const delPlace = row.querySelector('.btn-del-place');
+        if (delPlace) delPlace.onclick = async () => {
           state.places = state.places.filter(p => p.id !== place.id);
           await persistAll();
           renderTeacherPresets();
         };
-        pWrap.appendChild(tag);
+        pWrap.appendChild(row);
       });
+
+      // いつもの（ワンタップ）編集UIの更新
+      const qiSel = document.getElementById('new-quick-item');
+      const qpSel = document.getElementById('new-quick-place');
+      if (qiSel && qpSel) {
+        qiSel.innerHTML = state.items.filter(i => i.id !== 'item-other').map(i => `<option value="${i.id}">${i.icon} ${esc(i.name)}</option>`).join('');
+        qpSel.innerHTML = state.places.filter(p => p.id !== 'place-other').map(p => `<option value="${p.id}">${p.icon} ${esc(p.name)}</option>`).join('');
+      }
+      const qWrap = document.getElementById('teacher-quick-wrap');
+      if (qWrap) {
+        qWrap.innerHTML = '';
+        state.quickPresets.forEach(q => {
+          const tag = document.createElement('span');
+          tag.className = 'preset-tag';
+          tag.innerHTML = `<span>${q.itemIcon} ${esc(q.itemName)} → ${q.placeIcon} ${esc(q.placeName)}</span><button type="button" style="color:var(--orange); font-weight:900; padding:2px 6px;">✕</button>`;
+          tag.querySelector('button').onclick = async () => {
+            state.quickPresets = state.quickPresets.filter(x => x.id !== q.id);
+            await persistAll();
+            renderTeacherPresets();
+          };
+          qWrap.appendChild(tag);
+        });
+      }
+    }
+
+    async function addQuickPreset() {
+      const item = state.items.find(i => i.id === document.getElementById('new-quick-item').value);
+      const place = state.places.find(p => p.id === document.getElementById('new-quick-place').value);
+      if (!item || !place) return;
+      state.quickPresets.push({
+        id: 'q-' + Date.now(),
+        itemName: item.name,
+        itemIcon: item.icon,
+        placeName: place.name,
+        placeIcon: place.icon
+      });
+      await persistAll();
+      renderTeacherPresets();
+      showToast('ワンタップ項目を追加しました', false);
+    }
+
+    function handlePlacePhotoFile(e) {
+      const file = e.target.files[0];
+      if (!file || !state.targetPlacePhotoId) return;
+      const place = state.places.find(p => p.id === state.targetPlacePhotoId);
+      if (!place) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = async () => {
+          const MAX = 320;
+          let w = img.width, h = img.height;
+          if (w > h && w > MAX) { h = Math.round(h * MAX / w); w = MAX; }
+          else if (h > MAX) { w = Math.round(w * MAX / h); h = MAX; }
+          const cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          place.photo = cv.toDataURL('image/jpeg', 0.72);
+          await persistAll();
+          renderTeacherPresets();
+          showToast(`「${place.name}」の写真を設定しました`, false);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
     }
 
     async function addPresetItem() {
@@ -2237,7 +2634,7 @@
       if (!name) return;
       const icon = document.getElementById('new-place-icon').value;
       const idx = state.places.findIndex(p => p.id === 'place-other');
-      const obj = { id: 'p-' + Date.now(), name, icon };
+      const obj = { id: 'p-' + Date.now(), name, icon, photo: null };
       if (idx >= 0) state.places.splice(idx, 0, obj); else state.places.push(obj);
       await persistAll();
       document.getElementById('new-place-name').value = '';
@@ -2245,9 +2642,10 @@
     }
 
     function confirmResetPresets() {
-      openConfirmModal('プリセット初期化', 'もちもの・ばしょ一覧を初期状態に戻しますか？', async () => {
+      openConfirmModal('プリセット初期化', 'もちもの・ばしょ・いつもの一覧を初期状態に戻しますか？', async () => {
         state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
         state.places = JSON.parse(JSON.stringify(DEFAULT_PLACES));
+        state.quickPresets = JSON.parse(JSON.stringify(DEFAULT_QUICK_PRESETS));
         await persistAll();
         renderTeacherPresets();
         showToast('初期状態に戻しました', false);
@@ -2316,6 +2714,8 @@
         records: state.records,
         items: state.items,
         places: state.places,
+        quickPresets: state.quickPresets,
+        quietMode: state.quietMode,
         teacherPassword: state.teacherPassword,
         teacherPasswordHint: state.teacherPasswordHint
       };
@@ -2335,8 +2735,11 @@
           state.records = d.records;
           if (Array.isArray(d.items)) state.items = d.items;
           if (Array.isArray(d.places)) state.places = d.places;
+          if (Array.isArray(d.quickPresets)) state.quickPresets = d.quickPresets;
+          if ('quietMode' in d) state.quietMode = Boolean(d.quietMode);
           if ('teacherPassword' in d) state.teacherPassword = d.teacherPassword || null;
           if ('teacherPasswordHint' in d) state.teacherPasswordHint = d.teacherPasswordHint || '';
+          applyQuietModeUI();
           await persistAll();
           renderPasswordSettings();
           showToast('バックアップから復元しました！', false);
@@ -2372,8 +2775,11 @@
         state.records = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
         state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
         state.places = JSON.parse(JSON.stringify(DEFAULT_PLACES));
+        state.quickPresets = JSON.parse(JSON.stringify(DEFAULT_QUICK_PRESETS));
+        state.quietMode = false;
         state.teacherPassword = null;
         state.teacherPasswordHint = '';
+        applyQuietModeUI();
         await persistAll();
         showToast('全データを初期化しました', false);
         goHome();
@@ -2495,6 +2901,7 @@
         state.studentSearch = e.target.value;
         renderStudentRecords();
       });
+      document.getElementById('place-photo-file-input').addEventListener('change', handlePlacePhotoFile);
       document.getElementById('btn-stamp-prev').onclick = () => { if (state.stampPage > 1) { state.stampPage--; renderStampSheet(); } };
       document.getElementById('btn-stamp-next').onclick = () => { state.stampPage++; renderStampSheet(); };
       document.getElementById('toast-undo-btn').onclick = undoTaken;
