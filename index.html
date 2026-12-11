@@ -3,626 +3,1220 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>おいたよメモ（クラス・複数児童対応ばん）</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Zen Maru Gothic（UD配慮の丸ゴシック） -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Zen Maru Gothic"', '"Hiragino Maru Gothic ProN"', '"BIZ UDPGothic"', 'sans-serif'],
-          },
-          colors: {
-            cream: '#FAF8F2',
-            warmgray: '#F2EFE6',
-            ink: '#2C2C2C',
-            subink: '#575B6B',
-            udblue: {
-              light: '#E3F2FD',
-              DEFAULT: '#1976D2',
-              dark: '#0D47A1',
-            },
-            udgreen: {
-              light: '#E8F5E9',
-              DEFAULT: '#2E7D32',
-              dark: '#1B5E20',
-            },
-            udorange: {
-              light: '#FFF3E0',
-              DEFAULT: '#E65100',
-              dark: '#BF360C',
-            },
-            udyellow: {
-              light: '#FFFDE7',
-              DEFAULT: '#F9A825',
-            }
-          }
-        }
-      }
-    }
-  </script>
-
+  <title>おいたよメモ（がっこうばん）</title>
   <style>
-    body {
-      background-color: #FAF8F2;
-      color: #2C2C2C;
-      font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", sans-serif;
+    /* =========================================================
+       UD・感覚過敏配慮 デザイントークン & リセット
+       ========================================================= */
+    :root {
+      --bg-cream: #FFFDF7;
+      --bg-warm: #F4F0E6;
+      --bg-card: #FFFFFF;
+      --ink: #222222;
+      --sub-ink: #555866;
+      --border-soft: #DCD6C8;
+
+      /* 色覚多様性（CUD）配慮カラー */
+      --blue: #1565C0;
+      --blue-dark: #0D47A1;
+      --blue-light: #E3F2FD;
+
+      --green: #2E7D32;
+      --green-dark: #1B5E20;
+      --green-light: #E8F5E9;
+
+      --orange: #E65100;
+      --orange-dark: #BF360C;
+      --orange-light: #FFF3E0;
+
+      --yellow: #F9A825;
+      --yellow-light: #FFFDE7;
+
+      --purple: #6A1B9A;
+      --purple-light: #F3E5F5;
+
+      --teal: #00796B;
+      --teal-light: #E0F2F1;
+
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+      --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.10);
+    }
+
+    * {
+      box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-cream);
+      color: var(--ink);
+      font-family: 'BIZ UDPGothic', 'Hiragino Maru Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
+      line-height: 1.5;
       overscroll-behavior-y: none;
     }
 
-    .gentle-transition {
-      transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
     }
 
-    .tap-card:active {
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:active:not(:disabled) {
       transform: scale(0.97);
     }
 
-    .card-selected-blue {
-      border-width: 4px !important;
-      border-color: #1976D2 !important;
-      background-color: #E3F2FD !important;
-      box-shadow: 0 4px 12px rgba(25, 118, 210, 0.2);
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
-    .card-selected-green {
-      border-width: 4px !important;
-      border-color: #2E7D32 !important;
-      background-color: #E8F5E9 !important;
-      box-shadow: 0 4px 12px rgba(46, 125, 50, 0.2);
+    .hidden {
+      display: none !important;
     }
 
-    @keyframes gentlePop {
-      0% { transform: scale(0.85); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-    .animate-gentle-pop {
-      animation: gentlePop 0.35s ease-out forwards;
+    /* =========================================================
+       共通レイアウト・ヘッダー・コンテナ
+       ========================================================= */
+    .screen {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
 
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 3px solid var(--border-soft);
+      padding: 10px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .header-dark {
+      background: var(--ink);
+      color: #FFFFFF;
+      border-bottom: 3px solid #000000;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      font-size: 32px;
+      line-height: 1;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+
+    .save-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--green-light);
+      color: var(--green-dark);
+    }
+
+    .save-badge.saving {
+      background: var(--yellow-light);
+      color: var(--ink);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .main-container {
+      flex: 1;
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px 16px 32px;
+    }
+
+    .screen-student .main-container {
+      padding-bottom: 104px;
+    }
+
+    /* =========================================================
+       ボタン・入力・カード共通スタイル
+       ========================================================= */
+    .btn {
+      min-height: 48px;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 2px solid transparent;
+    }
+
+    .btn-lg {
+      min-height: 58px;
+      padding: 14px 20px;
+      font-size: 18px;
+      border-radius: 20px;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .btn-blue {
+      background: var(--blue);
+      color: #FFFFFF;
+    }
+    .btn-blue:hover:not(:disabled) { background: var(--blue-dark); }
+
+    .btn-blue-soft {
+      background: var(--blue-light);
+      color: var(--blue-dark);
+      border-color: var(--blue);
+    }
+
+    .btn-green {
+      background: var(--green);
+      color: #FFFFFF;
+    }
+    .btn-green:hover:not(:disabled) { background: var(--green-dark); }
+
+    .btn-green-soft {
+      background: var(--green-light);
+      color: var(--green-dark);
+      border-color: var(--green);
+    }
+
+    .btn-orange {
+      background: var(--orange);
+      color: #FFFFFF;
+    }
+    .btn-orange:hover:not(:disabled) { background: var(--orange-dark); }
+
+    .btn-orange-soft {
+      background: var(--orange-light);
+      color: var(--orange-dark);
+      border-color: var(--orange);
+    }
+
+    .btn-gray {
+      background: var(--bg-warm);
+      color: var(--ink);
+      border-color: var(--border-soft);
+    }
+    .btn-gray:hover:not(:disabled) { background: #E7E1D3; }
+
+    .btn-white {
+      background: #FFFFFF;
+      color: var(--ink);
+      border-color: var(--border-soft);
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .input, .select {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 14px;
+      font-size: 16px;
+      font-weight: 700;
+      background: var(--bg-cream);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      outline: none;
+    }
+
+    .input:focus, .select:focus {
+      border-color: var(--blue);
+      background: #FFFFFF;
+    }
+
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 10px; }
+    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    /* =========================================================
+       画面A：児童選択ホーム
+       ========================================================= */
+    .home-hero {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .home-hero h2 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      font-weight: 900;
+    }
+    .home-hero p {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--sub-ink);
+    }
+
+    .student-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 16px;
+    }
+
+    .student-card {
+      background: #FFFFFF;
+      border-radius: 24px;
+      border: 4px solid var(--blue);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+      text-align: center;
+    }
+    .student-card:hover {
+      box-shadow: var(--shadow-md);
+    }
+
+    .avatar-box {
+      width: 76px;
+      height: 76px;
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 44px;
+    }
+
+    .avatar-sm {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+
+    .student-name {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .count-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    /* =========================================================
+       画面B：児童個人画面（ステップ・グリッド・一覧・スタンプ）
+       ========================================================= */
+    .stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    .step-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .step-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 900;
+      border: 2px solid var(--border-soft);
+      background: var(--bg-warm);
+      color: var(--sub-ink);
+    }
+    .step-circle.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #FFFFFF;
+    }
+    .step-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--sub-ink);
+    }
+    .step-label.active { color: var(--blue); }
+    .step-line {
+      flex: 1;
+      height: 4px;
+      background: var(--border-soft);
+      margin: 0 8px 18px;
+      border-radius: 4px;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (min-width: 600px) {
+      .choice-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .choice-grid-place {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (min-width: 600px) {
+      .choice-grid-place { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .choice-btn {
+      min-height: 92px;
+      padding: 10px 8px;
+      border-radius: 20px;
+      background: #FFFFFF;
+      border: 2px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: var(--shadow-sm);
+    }
+    .choice-btn .emoji { font-size: 36px; line-height: 1; }
+    .choice-btn .label { font-size: 14px; font-weight: 900; text-align: center; line-height: 1.25; }
+    .choice-btn.selected-blue {
+      border: 4px solid var(--blue);
+      background: var(--blue-light);
+    }
+    .choice-btn.selected-green {
+      border: 4px solid var(--green);
+      background: var(--green-light);
+    }
+
+    .confirm-box {
+      background: #FFFFFF;
+      border: 4px solid var(--orange);
+      border-radius: 24px;
+      padding: 22px;
+      text-align: center;
+    }
+    .confirm-pair {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .confirm-chip {
+      min-width: 130px;
+      padding: 14px;
+      border-radius: 18px;
+      border: 2px solid var(--border-soft);
+    }
+
+    .photo-thumb {
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      border-radius: 16px;
+      border: 2px solid var(--border-soft);
+      cursor: pointer;
+    }
+
+    .filter-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .filter-chip {
+      flex-shrink: 0;
+      min-height: 48px;
+      padding: 8px 16px;
+      border-radius: 16px;
+      font-size: 14px;
+      font-weight: 800;
+      border: 2px solid var(--border-soft);
+      background: #FFFFFF;
+    }
+    .filter-chip.active {
+      background: var(--green);
+      border-color: var(--green);
+      color: #FFFFFF;
+    }
+
+    .record-pair {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-cream);
+      border: 2px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .record-side {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .record-side.right { justify-content: flex-end; }
+    .record-text {
+      font-size: 18px;
+      font-weight: 900;
+      word-break: break-word;
+    }
+
+    /* スタンプ帳 */
+    .stamp-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      background: var(--bg-cream);
+      border: 2px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .stamp-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 18px;
+      border: 2px dashed var(--border-soft);
+      background: #FFFFFF;
+      color: #BBBBBB;
+    }
+    .stamp-cell.filled {
+      border: 3px solid var(--yellow);
+      background: var(--yellow-light);
+      color: var(--orange);
+      font-size: 32px;
+    }
+
+    /* 下部ナビゲーション（児童用3タブ） */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: #FFFFFF;
+      border-top: 2px solid var(--border-soft);
+      box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06);
+    }
+    .bottom-nav-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      height: 78px;
+    }
+    .nav-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--sub-ink);
+      border-top: 4px solid transparent;
+    }
+    .nav-tab .nav-emoji { font-size: 24px; line-height: 1; }
+    .nav-tab.active {
+      color: var(--blue);
+      background: var(--blue-light);
+      border-top-color: var(--blue);
+    }
+
+    /* =========================================================
+       画面C：先生管理画面
+       ========================================================= */
+    .teacher-tabs {
+      position: sticky;
+      top: 66px;
+      z-index: 25;
+      background: #FFFFFF;
+      border-bottom: 2px solid var(--border-soft);
+    }
+    .teacher-tabs-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .t-tab {
+      min-height: 52px;
+      padding: 8px 4px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--sub-ink);
+      border-bottom: 4px solid transparent;
+    }
+    .t-tab.active {
+      color: var(--blue);
+      background: var(--blue-light);
+      border-bottom-color: var(--blue);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 600px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .preset-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 14px;
+      background: var(--bg-cream);
+      border: 2px solid var(--border-soft);
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    /* =========================================================
+       モーダル・トースト・長押しプログレス
+       ========================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-box {
+      background: #FFFFFF;
+      border-radius: 24px;
+      border: 4px solid var(--blue);
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .pw-wrap {
+      position: relative;
+    }
+    .pw-wrap .input {
+      padding-right: 52px;
+    }
+    .pw-eye {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .error-box {
+      background: var(--orange-light);
+      border: 2px solid var(--orange);
+      color: var(--orange-dark);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .longpress-btn {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--bg-warm);
+      border: 2px solid var(--border-soft);
+      font-size: 13px;
+      font-weight: 900;
+      user-select: none;
+      touch-action: none;
+    }
+    .longpress-bar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: rgba(230, 81, 0, 0.35);
+      pointer-events: none;
+    }
+    .longpress-label {
+      position: relative;
+      z-index: 2;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 92px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 70;
+      width: 92%;
+      max-width: 440px;
+      background: var(--ink);
+      color: #FFFFFF;
+      padding: 14px 18px;
+      border-radius: 18px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-weight: 800;
+    }
+    .toast-undo {
+      min-height: 44px;
+      padding: 6px 14px;
+      border-radius: 12px;
+      background: var(--yellow);
+      color: var(--ink);
+      font-weight: 900;
+      flex-shrink: 0;
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body>
 
   <!-- =================================================================
        画面A：児童選択ホーム画面（「だれが つかう？」）
        ================================================================= -->
-  <div id="screen-home" class="min-h-screen flex flex-col">
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-stone-200 px-4 py-3 shadow-sm">
-      <div class="max-w-4xl mx-auto flex items-center justify-between gap-2 flex-wrap">
-        <div class="flex items-center gap-2.5">
-          <span class="text-3xl" aria-hidden="true">🏫</span>
+  <div id="screen-home" class="screen">
+    <header class="header">
+      <div class="header-inner">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">🏫</span>
           <div>
-            <h1 class="text-xl sm:text-2xl font-black text-ink leading-tight">おいたよメモ</h1>
-            <div class="flex items-center gap-2 text-xs font-bold text-subink">
-              <span>クラス・みんなのおいたよメモ</span>
-              <span class="save-status-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-udgreen-light text-udgreen-dark">✓ ほぞんずみ</span>
-            </div>
+            <h1 class="brand-title">おいたよメモ</h1>
+            <span class="save-badge">✓ ほぞんずみ</span>
           </div>
         </div>
-
-        <div class="flex items-center gap-2">
-          <!-- よみあげON/OFF -->
-          <button type="button" onclick="toggleTTS()" class="tts-toggle-btn gentle-transition min-h-[48px] px-3 py-2 rounded-2xl border-2 border-stone-300 bg-stone-100 text-ink font-bold text-sm flex items-center gap-1.5">
-            <span class="tts-icon text-lg" aria-hidden="true">🔇</span>
-            <span class="tts-label hidden sm:inline">よみあげ：オフ</span>
+        <div class="header-actions">
+          <button type="button" class="btn btn-gray tts-btn" onclick="toggleTTS()">
+            <span class="tts-icon">🔇</span>
+            <span class="tts-text">よみあげ OFF</span>
           </button>
-          <!-- せんせい画面への入口 -->
-          <button type="button" onclick="openTeacherLockModal()" class="gentle-transition min-h-[48px] px-4 py-2 rounded-2xl border-2 border-udblue bg-udblue-light text-udblue-dark font-black text-sm sm:text-base flex items-center gap-1.5 hover:bg-udblue hover:text-white shadow-sm">
-            <span class="text-xl" aria-hidden="true">👩‍🏫</span>
+          <button type="button" class="btn btn-blue-soft" onclick="openTeacherLockModal()">
+            <span>👩‍🏫</span>
             <span>せんせい</span>
           </button>
         </div>
       </div>
     </header>
 
-    <main class="flex-1 w-full max-w-4xl mx-auto px-4 py-6 space-y-6">
-      <div class="text-center space-y-2">
-        <h2 class="text-2xl sm:text-3xl font-black text-ink">だれが つかう？</h2>
-        <p class="text-base font-bold text-subink">じぶんの なまえを タップ してね</p>
+    <main class="main-container">
+      <div class="home-hero">
+        <h2>だれが つかう？</h2>
+        <p>じぶんの なまえを タップ してね</p>
       </div>
-
-      <!-- 児童カードグリッド -->
-      <div id="home-students-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-5">
-        <!-- JSで動的生成 -->
-      </div>
-
-      <!-- 児童が0人の場合 -->
-      <div id="home-empty-students" class="hidden bg-white rounded-3xl p-8 border-2 border-stone-200 text-center space-y-4">
-        <div class="text-5xl" aria-hidden="true">🏫</div>
-        <p class="text-xl font-black text-ink">まだ だれも とうろく されていないよ</p>
-        <p class="text-base text-subink">みぎうえの「👩‍🏫 せんせい」から じどうを ついか してね。</p>
+      <div id="home-student-grid" class="student-grid"></div>
+      <div id="home-empty" class="card hidden" style="text-align:center; padding:32px;">
+        <div style="font-size:48px;">🏫</div>
+        <p style="font-size:20px; font-weight:900;">まだ だれも とうろく されていないよ</p>
+        <p style="color:var(--sub-ink); font-weight:700;">みぎうえの「👩‍🏫 せんせい」から じどうを ついか してね。</p>
       </div>
     </main>
   </div>
 
   <!-- =================================================================
-       画面B：児童の個人画面（「〇〇 の おいたよメモ」）
+       画面B：児童の個人画面
        ================================================================= -->
-  <div id="screen-student" class="hidden min-h-screen flex flex-col pb-24">
-    <header id="student-header" class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-4 border-udblue px-3 sm:px-4 py-2.5 shadow-sm">
-      <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
-        <!-- 児童アバター＆なまえ -->
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div id="student-header-avatar" class="w-12 h-12 rounded-2xl bg-udblue-light border-2 border-udblue flex items-center justify-center text-3xl shrink-0">🦁</div>
-          <div class="min-w-0">
-            <h1 id="student-header-name" class="text-lg sm:text-xl font-black text-ink truncate">たろう の メモ</h1>
-            <span class="save-status-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-udgreen-light text-udgreen-dark text-xs font-bold">✓ ほぞんずみ</span>
+  <div id="screen-student" class="screen screen-student hidden">
+    <header id="student-header" class="header" style="border-bottom-width:4px;">
+      <div class="header-inner">
+        <div class="brand">
+          <button type="button" class="btn btn-gray" onclick="goHome()" style="padding:8px 12px;">
+            ← もどる
+          </button>
+          <div id="student-header-avatar" class="avatar-sm">🦁</div>
+          <div>
+            <h1 id="student-header-name" class="brand-title">たろう の メモ</h1>
+            <span class="save-badge">✓ ほぞんずみ</span>
           </div>
         </div>
-
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <!-- よみあげON/OFF -->
-          <button type="button" onclick="toggleTTS()" class="tts-toggle-btn gentle-transition min-h-[48px] px-3 py-2 rounded-2xl border-2 border-stone-300 bg-stone-100 text-ink font-bold text-xs sm:text-sm flex items-center gap-1">
-            <span class="tts-icon text-lg" aria-hidden="true">🔇</span>
-            <span class="tts-label hidden sm:inline">よみあげ：オフ</span>
-          </button>
-          <!-- ひとをかえる（ホームへ戻る） -->
-          <button type="button" onclick="goHome()" class="gentle-transition min-h-[48px] px-3 sm:px-4 py-2 rounded-2xl border-2 border-stone-300 bg-warmgray text-ink font-black text-xs sm:text-sm flex items-center gap-1 hover:bg-stone-200">
-            <span aria-hidden="true">👥</span>
-            <span>ひとを かえる</span>
+        <div class="header-actions">
+          <button type="button" class="btn btn-gray tts-btn" onclick="toggleTTS()">
+            <span class="tts-icon">🔇</span>
+            <span class="tts-text">よみあげ OFF</span>
           </button>
         </div>
       </div>
     </header>
 
-    <main class="flex-1 w-full max-w-3xl mx-auto px-4 pt-5 pb-8">
-
-      <!-- タブ1：📝 おいたよ！（3ステップ記録） -->
-      <section id="student-tab-record" class="space-y-6">
-        <!-- ステップインジケーター -->
-        <div class="bg-white rounded-3xl p-4 border-2 border-stone-200 shadow-sm">
-          <div class="flex items-center justify-between max-w-md mx-auto">
-            <div class="flex flex-col items-center gap-1 flex-1">
-              <div id="step-dot-1" class="w-10 h-10 rounded-full flex items-center justify-center font-black text-lg border-2 bg-udblue text-white border-udblue">1</div>
-              <span id="step-text-1" class="text-xs sm:text-sm font-bold text-udblue">なにを？</span>
+    <main class="main-container">
+      <!-- タブ1：📝 おいたよ！ -->
+      <section id="stab-record" class="stack">
+        <div class="card">
+          <div class="stepper">
+            <div class="step-node">
+              <div id="step-c1" class="step-circle active">1</div>
+              <span id="step-l1" class="step-label active">なにを？</span>
             </div>
-            <div class="h-1 flex-1 bg-stone-200 rounded-full mx-1"></div>
-            <div class="flex flex-col items-center gap-1 flex-1">
-              <div id="step-dot-2" class="w-10 h-10 rounded-full flex items-center justify-center font-black text-lg border-2 bg-stone-100 text-subink border-stone-300">2</div>
-              <span id="step-text-2" class="text-xs sm:text-sm font-bold text-subink">どこに？</span>
+            <div class="step-line"></div>
+            <div class="step-node">
+              <div id="step-c2" class="step-circle">2</div>
+              <span id="step-l2" class="step-label">どこに？</span>
             </div>
-            <div class="h-1 flex-1 bg-stone-200 rounded-full mx-1"></div>
-            <div class="flex flex-col items-center gap-1 flex-1">
-              <div id="step-dot-3" class="w-10 h-10 rounded-full flex items-center justify-center font-black text-lg border-2 bg-stone-100 text-subink border-stone-300">3</div>
-              <span id="step-text-3" class="text-xs sm:text-sm font-bold text-subink">かくにん</span>
+            <div class="step-line"></div>
+            <div class="step-node">
+              <div id="step-c3" class="step-circle">3</div>
+              <span id="step-l3" class="step-label">かくにん</span>
             </div>
           </div>
         </div>
 
-        <!-- ステップ1：なにを おいた？ -->
-        <div id="record-step-1" class="space-y-5">
-          <div class="flex items-center justify-between">
-            <h2 class="text-2xl font-black text-ink flex items-center gap-2">
-              <span class="bg-udblue text-white w-9 h-9 rounded-xl inline-flex items-center justify-center text-lg">1</span>
-              なにを おいた？
-            </h2>
-            <button type="button" onclick="speakText('ステップ1。なにを おいたか えらんでね', true)" class="min-h-[48px] px-4 rounded-2xl bg-udblue-light text-udblue-dark font-bold text-sm flex items-center gap-1">
-              <span aria-hidden="true">🔊</span> きく
-            </button>
+        <!-- ステップ1：なにを？ -->
+        <div id="step-panel-1" class="stack">
+          <div class="row-between">
+            <h2 style="margin:0; font-size:22px; font-weight:900;">① なにを おいた？</h2>
+            <button type="button" class="btn btn-blue-soft" onclick="speakText('なにを おいたか えらんでね', true)">🔊 きく</button>
           </div>
-
-          <div id="item-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-3"></div>
-
-          <!-- じぶんで かく -->
-          <div class="bg-white rounded-3xl p-4 border-2 border-stone-200 space-y-2">
-            <label for="custom-item-input" class="block text-base font-bold text-ink">✏️ じぶんで かく（そのほか）</label>
-            <input id="custom-item-input" type="text" placeholder="れい：リコーダー、なわとび" class="w-full min-h-[52px] px-4 py-3 text-lg rounded-2xl border-2 border-stone-300 focus:border-udblue focus:outline-none bg-cream">
+          <div id="item-choice-grid" class="choice-grid"></div>
+          <div class="card stack-sm">
+            <label for="custom-item-input" style="font-weight:800;">✏️ じぶんで かく（そのほか）</label>
+            <input id="custom-item-input" class="input" type="text" placeholder="れい：リコーダー、なわとび">
           </div>
-
-          <button id="to-step-2-btn" type="button" disabled class="gentle-transition w-full min-h-[60px] rounded-3xl bg-udblue text-white font-black text-xl shadow-md hover:bg-udblue-dark disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
-            <span>つぎへ（どこに おいた？）</span>
-            <span aria-hidden="true">➔</span>
+          <button id="btn-to-step2" type="button" class="btn btn-blue btn-lg btn-full" disabled>
+            つぎへ（どこに おいた？） ➔
           </button>
         </div>
 
-        <!-- ステップ2：どこに おいた？ -->
-        <div id="record-step-2" class="hidden space-y-5">
-          <div class="flex items-center justify-between">
-            <h2 class="text-2xl font-black text-ink flex items-center gap-2">
-              <span class="bg-udgreen text-white w-9 h-9 rounded-xl inline-flex items-center justify-center text-lg">2</span>
-              どこに おいた？
-            </h2>
-            <button type="button" onclick="speakText('ステップ2。どこに おいたか えらんでね', true)" class="min-h-[48px] px-4 rounded-2xl bg-udgreen-light text-udgreen-dark font-bold text-sm flex items-center gap-1">
-              <span aria-hidden="true">🔊</span> きく
-            </button>
+        <!-- ステップ2：どこに？ -->
+        <div id="step-panel-2" class="stack hidden">
+          <div class="row-between">
+            <h2 style="margin:0; font-size:22px; font-weight:900;">② どこに おいた？</h2>
+            <button type="button" class="btn btn-green-soft" onclick="speakText('どこに おいたか えらんでね', true)">🔊 きく</button>
           </div>
-
-          <div class="bg-udblue-light border-2 border-udblue/30 rounded-2xl px-4 py-2.5 inline-flex items-center gap-2">
-            <span class="text-sm font-bold text-udblue-dark">えらんだもの：</span>
-            <span id="selected-item-badge" class="text-lg font-black text-ink"></span>
+          <div>
+            <span class="count-pill" style="background:var(--blue-light); color:var(--blue-dark);">
+              えらんだもの：<span id="badge-selected-item"></span>
+            </span>
           </div>
-
-          <div id="place-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
-
-          <div class="bg-white rounded-3xl p-4 border-2 border-stone-200 space-y-2">
-            <label for="custom-place-input" class="block text-base font-bold text-ink">✏️ じぶんで かく（そのほか）</label>
-            <input id="custom-place-input" type="text" placeholder="れい：おんがくしつ、まどのよこ" class="w-full min-h-[52px] px-4 py-3 text-lg rounded-2xl border-2 border-stone-300 focus:border-udgreen focus:outline-none bg-cream">
+          <div id="place-choice-grid" class="choice-grid-place"></div>
+          <div class="card stack-sm">
+            <label for="custom-place-input" style="font-weight:800;">✏️ じぶんで かく（そのほか）</label>
+            <input id="custom-place-input" class="input" type="text" placeholder="れい：おんがくしつ、まどのよこ">
           </div>
-
-          <div class="flex gap-3 pt-2">
-            <button id="back-to-step-1-btn" type="button" class="gentle-transition min-h-[60px] px-6 rounded-3xl bg-stone-200 text-ink font-black text-lg hover:bg-stone-300">← もどる</button>
-            <button id="to-step-3-btn" type="button" disabled class="gentle-transition flex-1 min-h-[60px] rounded-3xl bg-udgreen text-white font-black text-xl shadow-md hover:bg-udgreen-dark disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
-              <span>かくにんする</span>
-              <span aria-hidden="true">➔</span>
-            </button>
+          <div class="row">
+            <button id="btn-back-step1" type="button" class="btn btn-gray btn-lg">← もどる</button>
+            <button id="btn-to-step3" type="button" class="btn btn-green btn-lg" style="flex:1;" disabled>かくにんする ➔</button>
           </div>
         </div>
 
-        <!-- ステップ3：かくにん＆しゃしん添付 -->
-        <div id="record-step-3" class="hidden space-y-5">
-          <div class="flex items-center justify-between">
-            <h2 class="text-2xl font-black text-ink flex items-center gap-2">
-              <span class="bg-udorange text-white w-9 h-9 rounded-xl inline-flex items-center justify-center text-lg">3</span>
-              これで いいかな？
-            </h2>
-            <button type="button" id="speak-confirm-btn" class="min-h-[48px] px-4 rounded-2xl bg-udorange-light text-udorange-dark font-bold text-sm flex items-center gap-1">
-              <span aria-hidden="true">🔊</span> きく
-            </button>
+        <!-- ステップ3：かくにん -->
+        <div id="step-panel-3" class="stack hidden">
+          <div class="row-between">
+            <h2 style="margin:0; font-size:22px; font-weight:900;">③ これで いいかな？</h2>
+            <button id="btn-speak-confirm" type="button" class="btn btn-orange-soft">🔊 きく</button>
           </div>
 
-          <div class="bg-white rounded-3xl p-6 border-4 border-udorange/40 shadow-md text-center space-y-4">
-            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <div class="bg-udblue-light rounded-3xl p-4 min-w-[140px] border-2 border-udblue/30">
-                <div id="confirm-item-icon" class="text-5xl mb-1">🎒</div>
-                <div id="confirm-item-name" class="text-xl font-black text-ink">れんらくぶくろ</div>
+          <div class="confirm-box">
+            <div class="confirm-pair">
+              <div class="confirm-chip" style="background:var(--blue-light); border-color:var(--blue);">
+                <div id="confirm-item-icon" style="font-size:44px;">📁</div>
+                <div id="confirm-item-name" style="font-size:18px; font-weight:900;"></div>
               </div>
-              <div class="text-3xl font-black text-subink rotate-90 sm:rotate-0" aria-hidden="true">➔</div>
-              <div class="bg-udgreen-light rounded-3xl p-4 min-w-[140px] border-2 border-udgreen/30">
-                <div id="confirm-place-icon" class="text-5xl mb-1">📥</div>
-                <div id="confirm-place-name" class="text-xl font-black text-ink">ていしゅつボックス</div>
+              <div style="font-size:28px; font-weight:900;">➔</div>
+              <div class="confirm-chip" style="background:var(--green-light); border-color:var(--green);">
+                <div id="confirm-place-icon" style="font-size:44px;">📥</div>
+                <div id="confirm-place-name" style="font-size:18px; font-weight:900;"></div>
               </div>
             </div>
-            <p id="confirm-sentence" class="text-xl sm:text-2xl font-black text-ink leading-relaxed"></p>
+            <p id="confirm-sentence" style="margin:0; font-size:20px; font-weight:900;"></p>
           </div>
 
-          <!-- 任意の写真添付 -->
-          <div class="bg-white rounded-3xl p-4 border-2 border-stone-200 space-y-3">
-            <div class="text-base font-bold text-ink">📷 しゃしんを とる・えらぶ（なくてもOK）</div>
-            <div class="flex flex-wrap items-center gap-3">
-              <label for="photo-input" class="gentle-transition cursor-pointer min-h-[52px] px-5 py-3 rounded-2xl bg-warmgray border-2 border-stone-300 text-ink font-bold text-base inline-flex items-center gap-2 hover:bg-stone-200">
-                <span class="text-xl" aria-hidden="true">📸</span>
-                <span>しゃしんを とる・えらぶ</span>
-              </label>
-              <input id="photo-input" type="file" accept="image/*" capture="environment" class="hidden">
-              <button id="photo-clear-btn" type="button" class="hidden min-h-[48px] px-4 py-2 rounded-2xl bg-stone-200 text-ink font-bold text-sm">しゃしんを けす</button>
+          <div class="card stack-sm">
+            <div style="font-weight:800;">📷 しゃしんを つける（なくてもOK）</div>
+            <div class="row">
+              <label for="photo-file-input" class="btn btn-gray" style="cursor:pointer;">📸 しゃしんを とる・えらぶ</label>
+              <input id="photo-file-input" type="file" accept="image/*" capture="environment" class="hidden">
+              <button id="btn-photo-clear" type="button" class="btn btn-white hidden">けす</button>
             </div>
-            <div id="photo-preview-container" class="hidden mt-2">
-              <img id="photo-preview" src="" alt="えらんだしゃしん" class="max-h-52 rounded-2xl border-2 border-stone-300 object-cover">
+            <div id="photo-preview-wrap" class="hidden">
+              <img id="photo-preview-img" class="photo-thumb" src="" alt="しゃしんプレビュー">
             </div>
           </div>
 
-          <div class="flex gap-3 pt-2">
-            <button id="back-to-step-2-btn" type="button" class="gentle-transition min-h-[64px] px-6 rounded-3xl bg-stone-200 text-ink font-black text-lg hover:bg-stone-300">← なおす</button>
-            <button id="save-record-btn" type="button" class="gentle-transition flex-1 min-h-[64px] rounded-3xl bg-udorange text-white font-black text-xl sm:text-2xl shadow-lg hover:bg-udorange-dark flex items-center justify-center gap-2">
-              <span aria-hidden="true">⭐</span>
-              <span>これで きろくする！</span>
-            </button>
+          <div class="row">
+            <button id="btn-back-step2" type="button" class="btn btn-gray btn-lg">← なおす</button>
+            <button id="btn-save-record" type="button" class="btn btn-orange btn-lg" style="flex:1;">⭐ これで きろくする！</button>
           </div>
         </div>
 
         <!-- 完了メッセージ -->
-        <div id="record-complete" class="hidden bg-white rounded-3xl p-8 border-4 border-udyellow shadow-md text-center space-y-6 animate-gentle-pop">
-          <div id="complete-emoji" class="text-7xl" aria-hidden="true">🌟</div>
-          <div class="space-y-2">
-            <h2 id="praise-title" class="text-2xl sm:text-3xl font-black text-ink">きろく できたね！すごい！</h2>
-            <p id="praise-sub" class="text-lg font-bold text-subink">できたスタンプ（ほし）が 1つ ふえたよ！</p>
+        <div id="step-panel-4" class="card hidden" style="text-align:center; border:4px solid var(--yellow); padding:28px 18px;">
+          <div id="done-emoji" style="font-size:64px;">🌟</div>
+          <h2 id="done-title" style="margin:8px 0; font-size:24px; font-weight:900;">きろく できたね！すごい！</h2>
+          <p id="done-sub" style="margin:0 0 16px; color:var(--sub-ink); font-weight:700;">ほしスタンプが 1つ ふえたよ！</p>
+          <div style="display:inline-block; background:var(--yellow-light); border:2px solid var(--yellow); border-radius:16px; padding:10px 20px; font-size:18px; font-weight:900; margin-bottom:20px;">
+            いまの スタンプ：<span id="done-stamp-num" style="color:var(--orange); font-size:24px;">1</span> こ
           </div>
-          <div class="inline-block bg-udyellow-light border-2 border-udyellow rounded-2xl px-6 py-3">
-            <span class="text-lg font-black text-ink">いまの スタンプ：</span>
-            <span id="complete-stamp-count" class="text-2xl font-black text-udorange">1</span>
-            <span class="text-lg font-black text-ink">こ</span>
-          </div>
-          <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-            <button id="record-another-btn" type="button" class="gentle-transition min-h-[56px] px-6 rounded-2xl bg-udblue text-white font-black text-lg hover:bg-udblue-dark">もうひとつ きろくする</button>
-            <button id="go-to-list-btn" type="button" class="gentle-transition min-h-[56px] px-6 rounded-2xl bg-udgreen text-white font-black text-lg hover:bg-udgreen-dark">いま あるもの を みる</button>
+          <div class="row" style="justify-content:center;">
+            <button id="btn-record-more" type="button" class="btn btn-blue btn-lg">もうひとつ きろくする</button>
+            <button id="btn-go-list" type="button" class="btn btn-green btn-lg">いま あるもの を みる</button>
           </div>
         </div>
       </section>
 
-      <!-- タブ2：🎒 いま あるもの（一覧） -->
-      <section id="student-tab-list" class="hidden space-y-5">
-        <div class="flex items-center justify-between">
-          <h2 class="text-2xl font-black text-ink flex items-center gap-2">
-            <span aria-hidden="true">🎒</span> いま あるもの
-          </h2>
-          <span id="student-records-count" class="bg-udblue-light text-udblue-dark font-black px-4 py-1.5 rounded-full text-base">0こ</span>
+      <!-- タブ2：🎒 いま あるもの -->
+      <section id="stab-list" class="stack hidden">
+        <div class="row-between">
+          <h2 style="margin:0; font-size:22px; font-weight:900;">🎒 いま あるもの</h2>
+          <span id="student-list-count" class="count-pill" style="background:var(--blue-light); color:var(--blue-dark);">0こ</span>
         </div>
 
-        <!-- 検索バー -->
-        <div class="relative">
-          <input id="student-search-input" type="text" placeholder="もの や ばしょ で さがす..." class="w-full min-h-[52px] pl-12 pr-12 py-3 text-lg rounded-2xl border-2 border-stone-300 bg-white focus:border-udblue focus:outline-none">
-          <span class="absolute left-4 top-1/2 -translate-y-1/2 text-2xl" aria-hidden="true">🔎</span>
-          <button id="student-search-clear" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-stone-200 text-ink font-bold flex items-center justify-center" aria-label="けんさくをクリア">✕</button>
-        </div>
+        <input id="student-search-input" class="input" type="text" placeholder="🔎 もの や ばしょ で さがす...">
+        <div id="student-place-filters" class="filter-scroll"></div>
+        <div id="student-records-wrap" class="stack"></div>
 
-        <!-- 場所フィルタ -->
-        <div id="student-place-filters" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-
-        <!-- 記録カード一覧 -->
-        <div id="student-records-list" class="space-y-4"></div>
-
-        <!-- 0件メッセージ -->
-        <div id="student-empty-records" class="hidden bg-white rounded-3xl p-8 border-2 border-stone-200 text-center space-y-4">
-          <div class="text-5xl" aria-hidden="true">🍀</div>
-          <p class="text-xl font-black text-ink">いま きろく している ものは ないよ</p>
-          <button type="button" onclick="switchStudentTab('record')" class="gentle-transition min-h-[54px] px-6 rounded-2xl bg-udblue text-white font-black text-lg">📝 おいたよ！へ いく</button>
+        <div id="student-records-empty" class="card hidden" style="text-align:center; padding:32px;">
+          <div style="font-size:48px;">🍀</div>
+          <p style="font-size:18px; font-weight:900;">いま きろく している ものは ないよ</p>
+          <button type="button" class="btn btn-blue" onclick="switchStudentTab('record')">📝 おいたよ！へ いく</button>
         </div>
       </section>
 
-      <!-- タブ3：⭐ スタンプ（スタンプ帳） -->
-      <section id="student-tab-stamp" class="hidden space-y-6">
-        <div class="bg-white rounded-3xl p-6 border-2 border-udyellow shadow-sm space-y-4">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <h2 class="text-2xl font-black text-ink flex items-center gap-2">
-              <span aria-hidden="true">⭐</span> がんばり スタンプちょう
-            </h2>
-            <div class="bg-udyellow-light border-2 border-udyellow px-4 py-1.5 rounded-full font-black text-ink">
-              ぜんぶで <span id="student-total-stamps" class="text-2xl text-udorange">0</span> こ
-            </div>
+      <!-- タブ3：⭐ スタンプ -->
+      <section id="stab-stamp" class="stack hidden">
+        <div class="card stack" style="border-color:var(--yellow);">
+          <div class="row-between">
+            <h2 style="margin:0; font-size:22px; font-weight:900;">⭐ スタンプちょう</h2>
+            <span class="count-pill" style="background:var(--yellow-light); border:2px solid var(--yellow); font-size:16px;">
+              ぜんぶで <span id="stamp-total-num" style="color:var(--orange); font-size:20px;">0</span> こ
+            </span>
           </div>
-          <p class="text-base text-subink font-bold">きろくする たびに ほしが 1つ ふえるよ！ 10こ あつめよう！</p>
-
-          <!-- 10マスのスタンプカード -->
-          <div id="student-stamp-grid" class="grid grid-cols-5 gap-3 bg-cream p-4 rounded-2xl border-2 border-stone-200"></div>
-
-          <!-- ページ切り替え -->
-          <div class="flex items-center justify-between pt-2">
-            <button id="stamp-prev-page" type="button" class="min-h-[48px] px-4 rounded-2xl bg-stone-200 text-ink font-bold disabled:opacity-40">← まえ</button>
-            <span id="student-stamp-page-info" class="text-base font-black text-subink">1まいめ</span>
-            <button id="stamp-next-page" type="button" class="min-h-[48px] px-4 rounded-2xl bg-stone-200 text-ink font-bold disabled:opacity-40">つぎ →</button>
+          <p style="margin:0; color:var(--sub-ink); font-weight:700;">きろくする たびに ほしが 1つ ふえるよ！</p>
+          <div id="stamp-grid" class="stamp-grid"></div>
+          <div class="row-between">
+            <button id="btn-stamp-prev" type="button" class="btn btn-gray">← まえ</button>
+            <span id="stamp-page-label" style="font-weight:900;">1まいめ</span>
+            <button id="btn-stamp-next" type="button" class="btn btn-gray">つぎ →</button>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- 児童画面下部ナビゲーション（大きな3タブ） -->
-    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white border-t-2 border-stone-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
-      <div class="max-w-3xl mx-auto grid grid-cols-3 h-20">
-        <button id="stab-btn-record" type="button" onclick="switchStudentTab('record')" class="gentle-transition flex flex-col items-center justify-center gap-1 font-black text-udblue bg-udblue-light/60 border-t-4 border-udblue">
-          <span class="text-2xl" aria-hidden="true">📝</span>
-          <span class="text-xs sm:text-sm">おいたよ！</span>
+    <nav class="bottom-nav">
+      <div class="bottom-nav-inner">
+        <button id="nav-record" type="button" class="nav-tab active" onclick="switchStudentTab('record')">
+          <span class="nav-emoji">📝</span>
+          <span>おいたよ！</span>
         </button>
-        <button id="stab-btn-list" type="button" onclick="switchStudentTab('list')" class="gentle-transition flex flex-col items-center justify-center gap-1 font-bold text-subink border-t-4 border-transparent hover:bg-stone-50">
-          <span class="text-2xl" aria-hidden="true">🎒</span>
-          <span class="text-xs sm:text-sm">いま あるもの</span>
+        <button id="nav-list" type="button" class="nav-tab" onclick="switchStudentTab('list')">
+          <span class="nav-emoji">🎒</span>
+          <span>いま あるもの</span>
         </button>
-        <button id="stab-btn-stamp" type="button" onclick="switchStudentTab('stamp')" class="gentle-transition flex flex-col items-center justify-center gap-1 font-bold text-subink border-t-4 border-transparent hover:bg-stone-50">
-          <span class="text-2xl" aria-hidden="true">⭐</span>
-          <span class="text-xs sm:text-sm">スタンプ</span>
+        <button id="nav-stamp" type="button" class="nav-tab" onclick="switchStudentTab('stamp')">
+          <span class="nav-emoji">⭐</span>
+          <span>スタンプ</span>
         </button>
       </div>
     </nav>
   </div>
 
   <!-- =================================================================
-       画面C：先生用の管理画面（保護者・教員モード）
+       画面C：先生用の管理画面
        ================================================================= -->
-  <div id="screen-teacher" class="hidden min-h-screen flex flex-col pb-12">
-    <header class="sticky top-0 z-30 bg-ink text-white px-4 py-3 shadow-md">
-      <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <span class="text-2xl" aria-hidden="true">👩‍🏫</span>
+  <div id="screen-teacher" class="screen hidden">
+    <header class="header header-dark">
+      <div class="header-inner">
+        <div class="brand">
+          <span class="brand-icon">👩‍🏫</span>
           <div>
-            <h1 class="text-lg sm:text-xl font-black leading-tight">せんせい かんりがめん</h1>
-            <span class="save-status-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 text-xs font-bold">✓ ほぞんずみ</span>
+            <h1 class="brand-title">せんせい かんりがめん</h1>
+            <span class="save-badge">✓ ほぞんずみ</span>
           </div>
         </div>
-        <button type="button" onclick="goHome()" class="gentle-transition min-h-[48px] px-4 py-2 rounded-2xl bg-white text-ink font-black text-sm hover:bg-stone-200 flex items-center gap-1.5">
-          <span>🏠 じどうせんたくへ もどる</span>
-        </button>
+        <button type="button" class="btn btn-white" onclick="goHome()">🏠 ホームへ もどる</button>
       </div>
     </header>
 
-    <!-- 先生用4タブバー -->
-    <div class="bg-white border-b-2 border-stone-200 sticky top-[68px] z-20">
-      <div class="max-w-5xl mx-auto grid grid-cols-4 text-center">
-        <button id="ttab-btn-dashboard" type="button" onclick="switchTeacherTab('dashboard')" class="min-h-[54px] px-1 py-2 font-black text-xs sm:text-sm border-b-4 border-udblue text-udblue bg-udblue-light/40">📊 クラスいちらん</button>
-        <button id="ttab-btn-students" type="button" onclick="switchTeacherTab('students')" class="min-h-[54px] px-1 py-2 font-bold text-xs sm:text-sm border-b-4 border-transparent text-subink">👧 じどうかんり</button>
-        <button id="ttab-btn-presets" type="button" onclick="switchTeacherTab('presets')" class="min-h-[54px] px-1 py-2 font-bold text-xs sm:text-sm border-b-4 border-transparent text-subink">🏫 もちもの・ばしょ</button>
-        <button id="ttab-btn-data" type="button" onclick="switchTeacherTab('data')" class="min-h-[54px] px-1 py-2 font-bold text-xs sm:text-sm border-b-4 border-transparent text-subink">💾 データ・せってい</button>
+    <div class="teacher-tabs">
+      <div class="teacher-tabs-inner">
+        <button id="ttab-btn-dashboard" type="button" class="t-tab active" onclick="switchTeacherTab('dashboard')">📊 クラスいちらん</button>
+        <button id="ttab-btn-students" type="button" class="t-tab" onclick="switchTeacherTab('students')">👧 じどうかんり</button>
+        <button id="ttab-btn-presets" type="button" class="t-tab" onclick="switchTeacherTab('presets')">🏫 もちもの・ばしょ</button>
+        <button id="ttab-btn-data" type="button" class="t-tab" onclick="switchTeacherTab('data')">💾 データ・せってい</button>
       </div>
     </div>
 
-    <main class="flex-1 w-full max-w-5xl mx-auto px-4 pt-6 space-y-6">
-
-      <!-- 先生タブ1：📊 クラスいちらん（全体ダッシュボード） -->
-      <section id="teacher-tab-dashboard" class="space-y-6">
-        <!-- 児童サマリー -->
-        <div class="space-y-3">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <h2 class="text-xl font-black text-ink">👧 児童ごとの状況サマリー</h2>
-            <button type="button" onclick="openProxyRecordModal()" class="gentle-transition min-h-[48px] px-4 py-2 rounded-2xl bg-udorange text-white font-black text-sm shadow-sm hover:bg-udorange-dark">
-              ＋ 代理できろくを追加
-            </button>
-          </div>
-          <div id="teacher-summary-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    <main class="main-container">
+      <!-- 先生タブ1：クラスいちらん -->
+      <section id="ttab-dashboard" class="stack">
+        <div class="row-between">
+          <h2 style="margin:0; font-size:20px; font-weight:900;">👧 児童ごとの状況サマリー</h2>
+          <button type="button" class="btn btn-orange" onclick="openProxyModal()">＋ 代理できろくを追加</button>
         </div>
+        <div id="teacher-summary-grid" class="summary-grid"></div>
 
-        <!-- 全児童の「いま あるもの」横断検索・絞り込み -->
-        <div class="bg-white rounded-3xl p-5 border-2 border-stone-200 shadow-sm space-y-4">
-          <h2 class="text-xl font-black text-ink">🎒 全児童の「いま あるもの」一覧</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input id="teacher-search-input" type="text" placeholder="持ち物・場所で検索..." class="min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-cream text-base">
-            <select id="teacher-filter-student" class="min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-cream text-base font-bold"></select>
-            <select id="teacher-filter-place" class="min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-cream text-base font-bold"></select>
+        <div class="card stack">
+          <h2 style="margin:0; font-size:20px; font-weight:900;">🎒 全児童の「いま あるもの」一覧</h2>
+          <div class="grid-3">
+            <input id="t-search-input" class="input" type="text" placeholder="持ち物・場所で検索...">
+            <select id="t-filter-student" class="select"></select>
+            <select id="t-filter-place" class="select"></select>
           </div>
-          <div id="teacher-records-list" class="space-y-3 pt-2"></div>
+          <div id="teacher-records-wrap" class="stack-sm"></div>
         </div>
       </section>
 
-      <!-- 先生タブ2：👧 じどうかんり -->
-      <section id="teacher-tab-students" class="hidden space-y-6">
-        <div class="bg-white rounded-3xl p-5 border-2 border-stone-200 shadow-sm space-y-4">
-          <h2 class="text-xl font-black text-ink">➕ 児童を新規追加</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <input id="new-student-name" type="text" placeholder="なまえ（例：ゆうと）" class="sm:col-span-2 min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-cream text-base">
-            <select id="new-student-avatar" class="min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream text-xl"></select>
-            <select id="new-student-color" class="min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream text-base font-bold"></select>
+      <!-- 先生タブ2：じどうかんり -->
+      <section id="ttab-students" class="stack hidden">
+        <div class="card stack">
+          <h2 style="margin:0; font-size:20px; font-weight:900;">➕ 児童を新規追加</h2>
+          <div class="grid-3">
+            <input id="new-stu-name" class="input" type="text" placeholder="なまえ（例：ゆうと）">
+            <select id="new-stu-avatar" class="select"></select>
+            <select id="new-stu-color" class="select"></select>
           </div>
-          <button type="button" onclick="addNewStudent()" class="gentle-transition min-h-[48px] px-6 rounded-2xl bg-udblue text-white font-black text-base hover:bg-udblue-dark">
-            ＋ この児童を追加する
-          </button>
+          <div>
+            <button type="button" class="btn btn-blue" onclick="addStudent()">＋ この児童を追加する</button>
+          </div>
         </div>
 
-        <div class="space-y-3">
-          <h2 class="text-xl font-black text-ink">📋 登録済みの児童（編集・削除・履歴復元）</h2>
-          <div id="teacher-students-manage-list" class="space-y-3"></div>
-        </div>
+        <h2 style="margin:0; font-size:20px; font-weight:900;">📋 登録済みの児童（編集・削除・履歴復元）</h2>
+        <div id="teacher-students-list" class="stack-sm"></div>
       </section>
 
-      <!-- 先生タブ3：🏫 もちもの・ばしょ -->
-      <section id="teacher-tab-presets" class="hidden space-y-6">
-        <div class="flex items-center justify-between flex-wrap gap-2">
-          <h2 class="text-xl font-black text-ink">🏫 共通プリセットの編集</h2>
-          <button type="button" onclick="confirmResetPresets()" class="min-h-[48px] px-4 rounded-2xl bg-stone-200 text-ink font-bold text-sm hover:bg-stone-300">
-            🔄 初期状態にもどす
-          </button>
+      <!-- 先生タブ3：もちもの・ばしょ -->
+      <section id="ttab-presets" class="stack hidden">
+        <div class="row-between">
+          <h2 style="margin:0; font-size:20px; font-weight:900;">🏫 共通プリセットの編集</h2>
+          <button type="button" class="btn btn-gray" onclick="confirmResetPresets()">🔄 初期状態に戻す</button>
         </div>
 
-        <!-- もちもの -->
-        <div class="bg-white rounded-3xl p-5 border-2 border-stone-200 shadow-sm space-y-4">
-          <h3 class="text-lg font-black text-udblue">🎒 もちもの一覧</h3>
-          <div class="flex flex-col sm:flex-row gap-2">
-            <select id="preset-item-icon" class="min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream text-2xl">
-              <option value="📦">📦</option><option value="📁">📁</option><option value="🧰">🧰</option>
-              <option value="👕">👕</option><option value="👟">👟</option><option value="📱">📱</option>
-              <option value="🥤">🥤</option><option value="✏️">✏️</option><option value="📄">📄</option>
-              <option value="🧢">🧢</option><option value="🧤">🧤</option><option value="🎵">🎵</option>
-              <option value="🎨">🎨</option><option value="☂️">☂️</option><option value="🍱">🍱</option>
+        <div class="card stack">
+          <h3 style="margin:0; color:var(--blue); font-size:18px; font-weight:900;">🎒 もちもの一覧</h3>
+          <div class="row">
+            <select id="new-item-icon" class="select" style="width:90px;">
+              <option>📦</option><option>📁</option><option>🧰</option><option>👕</option>
+              <option>👟</option><option>📱</option><option>🥤</option><option>✏️</option>
+              <option>📄</option><option>🧢</option><option>🧤</option><option>🎵</option>
+              <option>🎨</option><option>☂️</option><option>🍱</option>
             </select>
-            <input id="preset-item-name" type="text" placeholder="もちものの名前（ひらがな推奨）" class="flex-1 min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-cream">
-            <button type="button" onclick="addPresetItem()" class="min-h-[48px] px-5 rounded-2xl bg-udblue text-white font-black">＋ ついか</button>
+            <input id="new-item-name" class="input" style="flex:1;" type="text" placeholder="もちものの名前">
+            <button type="button" class="btn btn-blue" onclick="addPresetItem()">＋ ついか</button>
           </div>
-          <div id="teacher-items-list" class="flex flex-wrap gap-2"></div>
+          <div id="teacher-items-wrap" class="row"></div>
         </div>
 
-        <!-- ばしょ -->
-        <div class="bg-white rounded-3xl p-5 border-2 border-stone-200 shadow-sm space-y-4">
-          <h3 class="text-lg font-black text-udgreen">📍 ばしょ一覧</h3>
-          <div class="flex flex-col sm:flex-row gap-2">
-            <select id="preset-place-icon" class="min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream text-2xl">
-              <option value="📍">📍</option><option value="🪑">🪑</option><option value="🗄️">🗄️</option>
-              <option value="📥">📥</option><option value="👞">👞</option><option value="🪝">🪝</option>
-              <option value="🎒">🎒</option><option value="👩‍🏫">👩‍🏫</option><option value="🏀">🏀</option>
-              <option value="📚">📚</option><option value="🎵">🎵</option><option value="🚰">🚰</option>
+        <div class="card stack">
+          <h3 style="margin:0; color:var(--green); font-size:18px; font-weight:900;">📍 ばしょ一覧</h3>
+          <div class="row">
+            <select id="new-place-icon" class="select" style="width:90px;">
+              <option>📍</option><option>🪑</option><option>🗄️</option><option>📥</option>
+              <option>👞</option><option>🪝</option><option>🎒</option><option>👩‍🏫</option>
+              <option>🏀</option><option>📚</option><option>🎵</option><option>🚰</option>
             </select>
-            <input id="preset-place-name" type="text" placeholder="ばしょの名前（ひらがな推奨）" class="flex-1 min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-cream">
-            <button type="button" onclick="addPresetPlace()" class="min-h-[48px] px-5 rounded-2xl bg-udgreen text-white font-black">＋ ついか</button>
+            <input id="new-place-name" class="input" style="flex:1;" type="text" placeholder="ばしょの名前">
+            <button type="button" class="btn btn-green" onclick="addPresetPlace()">＋ ついか</button>
           </div>
-          <div id="teacher-places-list" class="flex flex-wrap gap-2"></div>
+          <div id="teacher-places-wrap" class="row"></div>
         </div>
       </section>
 
-      <!-- 先生タブ4：💾 データ・せってい -->
-      <section id="teacher-tab-data" class="hidden space-y-6">
-        <!-- 🔐 先生画面のパスワード設定 -->
-        <div class="bg-white rounded-3xl p-5 border-2 border-udblue/40 shadow-sm space-y-4">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <h2 class="text-xl font-black text-ink">🔐 先生画面のパスワード設定</h2>
-            <span id="pw-mode-badge" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-udblue-light text-udblue-dark text-xs sm:text-sm font-black">
+      <!-- 先生タブ4：データ・せってい -->
+      <section id="ttab-data" class="stack hidden">
+        <!-- 最上部：パスワード設定 -->
+        <div class="card stack" style="border-color:var(--blue);">
+          <div class="row-between">
+            <h2 style="margin:0; font-size:20px; font-weight:900;">🔐 せんせい画面のパスワード設定</h2>
+            <span id="pw-status-badge" class="count-pill" style="background:var(--blue-light); color:var(--blue-dark);">
               🔢 かけ算クイズ（初期設定）
             </span>
           </div>
-          <p class="text-sm font-bold text-subink">
-            先生画面を開くときのロックを、じぶんだけのパスワードに変更できます（数字・英字・ひらがなOK、4文字以上推奨）。
+          <p style="margin:0; font-size:14px; font-weight:700; color:var(--sub-ink);">
+            先生画面を開くときのロックを、じぶんだけのパスワードに変更できます（数字・英字・ひらがなOK）。
           </p>
 
-          <div class="space-y-3 bg-cream p-4 rounded-2xl border border-stone-200">
+          <div class="stack-sm" style="background:var(--bg-cream); padding:14px; border-radius:16px; border:1px solid var(--border-soft);">
             <div>
-              <label for="pw-new-input" class="block text-sm font-bold text-ink mb-1">新しいパスワード</label>
-              <div class="relative">
-                <input id="pw-new-input" type="password" placeholder="4文字以上で入力（例：1234、せんせい）" class="w-full min-h-[48px] pl-4 pr-12 rounded-2xl border-2 border-stone-300 bg-white text-base font-bold focus:border-udblue focus:outline-none">
-                <button type="button" onclick="togglePasswordVisibility('pw-new-input', this)" class="absolute right-2 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] rounded-xl text-xl flex items-center justify-center hover:bg-stone-100" aria-label="パスワードを表示">👁️</button>
+              <label for="pw-new" style="display:block; font-size:14px; font-weight:800; margin-bottom:4px;">新しいパスワード</label>
+              <div class="pw-wrap">
+                <input id="pw-new" class="input" type="password" placeholder="例：1234、せんせい">
+                <button type="button" class="pw-eye" onclick="togglePwEye('pw-new', this)" aria-label="表示切替">👁️</button>
               </div>
             </div>
             <div>
-              <label for="pw-confirm-input" class="block text-sm font-bold text-ink mb-1">かくにん用（もう一度入力）</label>
-              <input id="pw-confirm-input" type="password" placeholder="同じパスワードをもう一度入力" class="w-full min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-white text-base font-bold focus:border-udblue focus:outline-none">
+              <label for="pw-confirm" style="display:block; font-size:14px; font-weight:800; margin-bottom:4px;">確認用（もう一度入力）</label>
+              <input id="pw-confirm" class="input" type="password" placeholder="同じパスワードをもう一度入力">
             </div>
             <div>
-              <label for="pw-hint-input" class="block text-sm font-bold text-ink mb-1">ヒント（任意：忘れたとき用）</label>
-              <input id="pw-hint-input" type="text" placeholder="例：クラスのばんごう＋たんじょうび" class="w-full min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-white text-base focus:border-udblue focus:outline-none">
+              <label for="pw-hint" style="display:block; font-size:14px; font-weight:800; margin-bottom:4px;">ヒント（任意：忘れたとき用）</label>
+              <input id="pw-hint" class="input" type="text" placeholder="例：クラスのばんごう">
             </div>
-
-            <p id="pw-form-error" class="hidden text-sm font-black text-udorange-dark bg-udorange-light border-2 border-udorange/40 rounded-xl px-3 py-2"></p>
-
-            <div class="flex flex-wrap gap-2 pt-1">
-              <button id="pw-save-btn" type="button" onclick="saveTeacherPassword()" class="gentle-transition min-h-[48px] px-5 py-2.5 rounded-2xl bg-udblue text-white font-black text-sm sm:text-base hover:bg-udblue-dark">
-                このパスワードで設定する
-              </button>
-              <button id="pw-reset-quiz-btn" type="button" onclick="confirmResetPasswordToQuiz()" class="hidden gentle-transition min-h-[48px] px-4 py-2.5 rounded-2xl bg-stone-200 text-ink font-black text-sm hover:bg-stone-300">
-                🔢 かけ算クイズに戻す
-              </button>
+            <div id="pw-err" class="error-box hidden"></div>
+            <div class="row" style="padding-top:4px;">
+              <button id="btn-pw-save" type="button" class="btn btn-blue" onclick="saveTeacherPassword()">このパスワードで設定する</button>
+              <button id="btn-pw-reset" type="button" class="btn btn-gray hidden" onclick="confirmResetPwToQuiz()">🔢 かけ算クイズに戻す</button>
             </div>
           </div>
         </div>
 
-        <div class="bg-white rounded-3xl p-5 border-2 border-stone-200 shadow-sm space-y-3">
-          <h2 class="text-xl font-black text-ink">📡 データ保存状態</h2>
-          <p id="storage-detail-text" class="text-base font-bold text-subink">確認中...</p>
-        </div>
-  <!-- 1. せんせいモード ロック解除モーダル -->
-  <div id="modal-teacher-lock" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl p-6 w-full max-w-sm border-4 border-udblue shadow-xl space-y-4">
-      <h3 class="text-xl font-black text-ink text-center">👩‍🏫 せんせい かくにん</h3>
-
-      <!-- A. かけ算クイズモード（初期設定） -->
-      <div id="lock-quiz-mode" class="space-y-3">
-        <p class="text-sm font-bold text-subink text-center">こたえを いれて ロックを かいじょ してください</p>
-        <div id="lock-quiz-question" class="text-3xl font-black text-center text-udblue py-2">7 × 8 = ?</div>
-        <input id="lock-quiz-answer" type="number" inputmode="numeric" placeholder="こたえ" class="w-full min-h-[52px] px-4 text-center text-2xl font-black rounded-2xl border-2 border-stone-300 bg-cream focus:border-udblue focus:outline-none">
-        <p class="text-xs font-bold text-subink text-center leading-relaxed">
-          ※先生画面の「データ・せってい」から、じぶんのパスワードに変更できます
-        </p>
-      </div>
-
-      <!-- B. カスタムパスワードモード -->
-      <div id="lock-password-mode" class="hidden space-y-3">
-        <p class="text-sm font-bold text-subink text-center">パスワードを いれてください</p>
-        <div class="relative">
-          <input id="lock-password-input" type="password" placeholder="パスワード" class="w-full min-h-[56px] pl-4 pr-12 text-center text-xl font-black rounded-2xl border-2 border-stone-300 bg-cream focus:border-udblue focus:outline-none">
-          <button type="button" onclick="togglePasswordVisibility('lock-password-input', this)" class="absolute right-2 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl text-xl flex items-center justify-center hover:bg-stone-200/60" aria-label="パスワードを表示">👁️</button>
+        <!-- 保存状態 -->
+        <div class="card stack-sm">
+          <h2 style="margin:0; font-size:18px; font-weight:900;">📡 データ保存状態</h2>
+          <p id="storage-engine-info" style="margin:0; font-size:14px; font-weight:700; color:var(--sub-ink);"></p>
         </div>
 
-        <!-- ヒント表示 -->
-        <div id="lock-hint-wrapper" class="hidden text-center space-y-1.5">
-          <button type="button" onclick="toggleLockHint()" class="min-h-[40px] px-3 py-1 rounded-xl bg-udyellow-light border border-udyellow text-ink font-bold text-xs">
-            💡 ヒントをみる
-          </button>
-          <p id="lock-hint-text" class="hidden text-sm font-bold text-ink bg-cream border border-stone-200 rounded-xl px-3 py-2"></p>
+        <!-- バックアップ & CSV -->
+        <div class="card stack">
+          <h2 style="margin:0; font-size:18px; font-weight:900;">💾 バックアップ・CSV書き出し</h2>
+          <div class="row">
+            <button type="button" class="btn btn-blue-soft" onclick="exportBackupJSON()">⬇️ JSONバックアップ保存</button>
+            <label for="import-json-input" class="btn btn-green-soft" style="cursor:pointer;">⬆️ JSONバックアップ復元</label>
+            <input id="import-json-input" type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)">
+            <button type="button" class="btn btn-gray" onclick="exportRecordsCSV()">📊 記録一覧をCSV出力</button>
+          </div>
         </div>
-      </div>
 
-      <!-- エラーメッセージ -->
-      <p id="lock-quiz-error" class="hidden text-sm font-black text-udorange-dark bg-udorange-light border-2 border-udorange rounded-xl px-3 py-2 text-center">
-        こたえが ちがいます。もういちど ためしてください。
-      </p>
-
-      <div class="flex gap-2 pt-1">
-        <button type="button" onclick="closeModal('modal-teacher-lock')" class="flex-1 min-h-[48px] rounded-2xl bg-stone-200 text-ink font-black">キャンセル</button>
-        <button type="button" onclick="verifyTeacherLock()" class="flex-1 min-h-[48px] rounded-2xl bg-udblue text-white font-black">ひらく</button>
-      </div>
-
-      <!-- 救済措置：パスワードを忘れた場合（3秒長押しリセット） -->
-      <details id="lock-forgot-details" class="hidden pt-2 border-t border-stone-200 text-xs text-subink">
-        <summary class="cursor-pointer font-bold text-center py-1 select-none">パスワードを忘れた場合</summary>
-        <div class="mt-2 space-y-2 bg-cream p-3 rounded-2xl border border-stone-200">
-          <p class="font-bold text-ink leading-relaxed">
-            下のボタンを<strong>3秒間ながおし</strong>すると、ロックを初期設定（かけ算クイズ）に戻せます。
+        <!-- 全データ初期化 -->
+        <div class="card stack-sm" style="border-color:var(--orange);">
+          <h2 style="margin:0; font-size:18px; font-weight:900; color:var(--orange-dark);">⚠️ 全データの初期化</h2>
+          <p style="margin:0; font-size:14px; font-weight:700; color:var(--sub-ink);">
+            すべての児童・記録・スタンプ・パスワード設定を消去し、最初のサンプル状態に戻します。
           </p>
-          <button id="lock-longpress-reset-btn" type="button" class="relative overflow-hidden w-full min-h-[48px] px-3 py-2 rounded-xl bg-stone-200 border-2 border-stone-300 text-ink font-black text-xs select-none touch-none">
-            <span id="lock-longpress-bar" class="absolute left-0 top-0 bottom-0 bg-udorange/30 w-0 pointer-events-none"></span>
-            <span class="relative z-10">🔄 パスワードを初期設定に戻す（3秒ながおし）</span>
+          <div>
+            <button type="button" class="btn btn-orange" onclick="confirmResetAllData()">🗑️ 全データを初期化する</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =================================================================
+       モーダル群
+       ================================================================= -->
+  <!-- 1. 先生ロック解除モーダル -->
+  <div id="modal-lock" class="modal-backdrop hidden">
+    <div class="modal-box stack">
+      <h3 style="margin:0; text-align:center; font-size:20px; font-weight:900;">👩‍🏫 せんせい かくにん</h3>
+
+      <!-- かけ算クイズモード -->
+      <div id="lock-mode-quiz" class="stack-sm">
+        <p style="margin:0; text-align:center; font-size:14px; font-weight:700; color:var(--sub-ink);">こたえを いれて ロックを かいじょ してください</p>
+        <div id="lock-quiz-text" style="text-align:center; font-size:30px; font-weight:900; color:var(--blue); padding:6px 0;">7 × 8 = ?</div>
+        <input id="lock-quiz-input" class="input" type="number" inputmode="numeric" placeholder="こたえ" style="text-align:center; font-size:22px;">
+        <p style="margin:0; text-align:center; font-size:12px; font-weight:700; color:var(--sub-ink);">※先生画面の「データ・せってい」からパスワードに変更できます</p>
+      </div>
+
+      <!-- カスタムパスワードモード -->
+      <div id="lock-mode-pw" class="stack-sm hidden">
+        <p style="margin:0; text-align:center; font-size:14px; font-weight:700; color:var(--sub-ink);">パスワードを いれてください</p>
+        <div class="pw-wrap">
+          <input id="lock-pw-input" class="input" type="password" placeholder="パスワード" style="text-align:center; font-size:20px;">
+          <button type="button" class="pw-eye" onclick="togglePwEye('lock-pw-input', this)" aria-label="表示切替">👁️</button>
+        </div>
+        <div id="lock-hint-area" class="hidden" style="text-align:center;">
+          <button type="button" class="btn btn-gray" style="min-height:40px; font-size:13px;" onclick="toggleLockHint()">💡 ヒントをみる</button>
+          <div id="lock-hint-body" class="hidden" style="margin-top:8px; padding:8px; background:var(--yellow-light); border:2px solid var(--yellow); border-radius:12px; font-size:14px; font-weight:800;"></div>
+        </div>
+      </div>
+
+      <div id="lock-error" class="error-box hidden"></div>
+
+      <div class="row">
+        <button type="button" class="btn btn-gray" style="flex:1;" onclick="closeModal('modal-lock')">キャンセル</button>
+        <button type="button" class="btn btn-blue" style="flex:1;" onclick="verifyTeacherLock()">ひらく</button>
+      </div>
+
+      <!-- 忘れた場合の3秒長押しリセット -->
+      <details id="lock-forgot-box" class="hidden" style="border-top:2px solid var(--border-soft); padding-top:10px; font-size:13px;">
+        <summary style="cursor:pointer; font-weight:800; text-align:center; color:var(--sub-ink);">パスワードを忘れた場合</summary>
+        <div class="stack-sm" style="margin-top:10px; background:var(--bg-cream); padding:12px; border-radius:14px; border:1px solid var(--border-soft);">
+          <p style="margin:0; font-weight:700;">下のボタンを<strong>3秒間ながおし</strong>すると、初期設定（かけ算クイズ）に戻せます。</p>
+          <button id="btn-longpress-reset" type="button" class="longpress-btn">
+            <span id="longpress-bar" class="longpress-bar"></span>
+            <span class="longpress-label">🔄 かけ算クイズに戻す（3秒ながおし）</span>
           </button>
         </div>
       </details>
@@ -630,111 +1224,95 @@
   </div>
 
   <!-- 2. 写真拡大モーダル -->
-  <div id="modal-photo" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onclick="closeModal('modal-photo')">
-    <div class="relative max-w-2xl w-full flex flex-col items-center gap-3" onclick="event.stopPropagation()">
-      <img id="modal-photo-img" src="" alt="拡大写真" class="max-h-[75vh] w-auto rounded-2xl border-4 border-white shadow-2xl object-contain bg-black">
-      <button type="button" onclick="closeModal('modal-photo')" class="min-h-[48px] px-8 rounded-2xl bg-white text-ink font-black text-lg shadow-lg">✕ とじる</button>
+  <div id="modal-photo" class="modal-backdrop hidden" onclick="closeModal('modal-photo')">
+    <div style="display:flex; flex-direction:column; align-items:center; gap:12px; max-width:92vw;" onclick="event.stopPropagation()">
+      <img id="modal-photo-img" src="" alt="拡大写真" style="max-height:76vh; max-width:90vw; border-radius:18px; border:4px solid #FFFFFF; background:#000;">
+      <button type="button" class="btn btn-white btn-lg" onclick="closeModal('modal-photo')">✕ とじる</button>
     </div>
   </div>
 
-  <!-- 3. 先生用：代理記録追加モーダル -->
-  <div id="modal-proxy-record" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl p-6 w-full max-w-md border-4 border-udorange shadow-xl space-y-4">
-      <h3 class="text-xl font-black text-ink">＋ 代理できろくを追加</h3>
-      <div class="space-y-3">
-        <div>
-          <label class="block text-sm font-bold text-subink mb-1">児童</label>
-          <select id="proxy-student" class="w-full min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream font-bold"></select>
-        </div>
-        <div>
-          <label class="block text-sm font-bold text-subink mb-1">もちもの</label>
-          <select id="proxy-item" class="w-full min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream font-bold"></select>
-          <input id="proxy-item-custom" type="text" placeholder="または自由入力" class="mt-2 w-full min-h-[44px] px-3 rounded-xl border-2 border-stone-200 bg-cream text-sm">
-        </div>
-        <div>
-          <label class="block text-sm font-bold text-subink mb-1">ばしょ</label>
-          <select id="proxy-place" class="w-full min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream font-bold"></select>
-          <input id="proxy-place-custom" type="text" placeholder="または自由入力" class="mt-2 w-full min-h-[44px] px-3 rounded-xl border-2 border-stone-200 bg-cream text-sm">
-        </div>
+  <!-- 3. 代理記録モーダル -->
+  <div id="modal-proxy" class="modal-backdrop hidden">
+    <div class="modal-box stack" style="border-color:var(--orange);">
+      <h3 style="margin:0; font-size:20px; font-weight:900;">＋ 代理できろくを追加</h3>
+      <div class="stack-sm">
+        <label style="font-size:14px; font-weight:800;">児童</label>
+        <select id="proxy-student" class="select"></select>
+        <label style="font-size:14px; font-weight:800;">もちもの</label>
+        <select id="proxy-item" class="select"></select>
+        <input id="proxy-item-custom" class="input" type="text" placeholder="または自由入力">
+        <label style="font-size:14px; font-weight:800;">ばしょ</label>
+        <select id="proxy-place" class="select"></select>
+        <input id="proxy-place-custom" class="input" type="text" placeholder="または自由入力">
       </div>
-      <div class="flex gap-2 pt-2">
-        <button type="button" onclick="closeModal('modal-proxy-record')" class="flex-1 min-h-[48px] rounded-2xl bg-stone-200 text-ink font-black">キャンセル</button>
-        <button type="button" onclick="saveProxyRecord()" class="flex-1 min-h-[48px] rounded-2xl bg-udorange text-white font-black">きろくする</button>
+      <div class="row">
+        <button type="button" class="btn btn-gray" style="flex:1;" onclick="closeModal('modal-proxy')">キャンセル</button>
+        <button type="button" class="btn btn-orange" style="flex:1;" onclick="saveProxyRecord()">きろくする</button>
       </div>
     </div>
   </div>
 
-  <!-- 4. 先生用：児童編集モーダル -->
-  <div id="modal-edit-student" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl p-6 w-full max-w-md border-4 border-udblue shadow-xl space-y-4">
-      <h3 class="text-xl font-black text-ink">✏️ 児童の編集</h3>
-      <input type="hidden" id="edit-student-id">
-      <div class="space-y-3">
-        <div>
-          <label class="block text-sm font-bold text-subink mb-1">なまえ</label>
-          <input id="edit-student-name" type="text" class="w-full min-h-[48px] px-4 rounded-2xl border-2 border-stone-300 bg-cream font-bold">
-        </div>
-        <div>
-          <label class="block text-sm font-bold text-subink mb-1">アバター</label>
-          <select id="edit-student-avatar" class="w-full min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream text-xl"></select>
-        </div>
-        <div>
-          <label class="block text-sm font-bold text-subink mb-1">テーマカラー</label>
-          <select id="edit-student-color" class="w-full min-h-[48px] px-3 rounded-2xl border-2 border-stone-300 bg-cream font-bold"></select>
-        </div>
+  <!-- 4. 児童編集モーダル -->
+  <div id="modal-edit-stu" class="modal-backdrop hidden">
+    <div class="modal-box stack">
+      <h3 style="margin:0; font-size:20px; font-weight:900;">✏️ 児童の編集</h3>
+      <input id="edit-stu-id" type="hidden">
+      <div class="stack-sm">
+        <label style="font-size:14px; font-weight:800;">なまえ</label>
+        <input id="edit-stu-name" class="input" type="text">
+        <label style="font-size:14px; font-weight:800;">アバター</label>
+        <select id="edit-stu-avatar" class="select"></select>
+        <label style="font-size:14px; font-weight:800;">テーマカラー</label>
+        <select id="edit-stu-color" class="select"></select>
       </div>
-      <div class="flex gap-2 pt-2">
-        <button type="button" onclick="closeModal('modal-edit-student')" class="flex-1 min-h-[48px] rounded-2xl bg-stone-200 text-ink font-black">キャンセル</button>
-        <button type="button" onclick="saveEditedStudent()" class="flex-1 min-h-[48px] rounded-2xl bg-udblue text-white font-black">ほぞん</button>
+      <div class="row">
+        <button type="button" class="btn btn-gray" style="flex:1;" onclick="closeModal('modal-edit-stu')">キャンセル</button>
+        <button type="button" class="btn btn-blue" style="flex:1;" onclick="saveEditStudent()">ほぞん</button>
       </div>
     </div>
   </div>
 
-  <!-- 5. 先生用：とったよ履歴（復元）モーダル -->
-  <div id="modal-history" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl p-6 w-full max-w-lg max-h-[85vh] flex flex-col border-4 border-udgreen shadow-xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 id="modal-history-title" class="text-xl font-black text-ink">📜 とったよ履歴</h3>
-        <button type="button" onclick="closeModal('modal-history')" class="w-10 h-10 rounded-full bg-stone-200 font-black">✕</button>
+  <!-- 5. とったよ履歴モーダル -->
+  <div id="modal-history" class="modal-backdrop hidden">
+    <div class="modal-box stack" style="border-color:var(--green); max-width:500px;">
+      <div class="row-between">
+        <h3 id="history-title" style="margin:0; font-size:19px; font-weight:900;">📜 とったよ履歴</h3>
+        <button type="button" class="btn btn-gray" style="min-height:42px; padding:6px 12px;" onclick="closeModal('modal-history')">✕</button>
       </div>
-      <div id="modal-history-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+      <div id="history-list" class="stack-sm"></div>
     </div>
   </div>
 
-  <!-- 6. 汎用確認モーダル（confirm()代替） -->
-  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl p-6 w-full max-w-sm border-4 border-udorange shadow-xl space-y-4">
-      <h3 id="confirm-modal-title" class="text-xl font-black text-ink">かくにん</h3>
-      <p id="confirm-modal-msg" class="text-base font-bold text-subink"></p>
-      <div class="flex gap-2 pt-2">
-        <button type="button" onclick="closeModal('modal-confirm')" class="flex-1 min-h-[48px] rounded-2xl bg-stone-200 text-ink font-black">やめる</button>
-        <button id="confirm-modal-ok" type="button" class="flex-1 min-h-[48px] rounded-2xl bg-udorange text-white font-black">実行する</button>
+  <!-- 6. 汎用確認モーダル -->
+  <div id="modal-confirm" class="modal-backdrop hidden">
+    <div class="modal-box stack" style="border-color:var(--orange);">
+      <h3 id="confirm-title" style="margin:0; font-size:20px; font-weight:900;">かくにん</h3>
+      <p id="confirm-msg" style="margin:0; font-weight:700; color:var(--sub-ink);"></p>
+      <div class="row">
+        <button type="button" class="btn btn-gray" style="flex:1;" onclick="closeModal('modal-confirm')">やめる</button>
+        <button id="confirm-ok-btn" type="button" class="btn btn-orange" style="flex:1;">実行する</button>
       </div>
     </div>
   </div>
 
-  <!-- トースト通知（8秒間「もどす」対応） -->
-  <div id="toast-container" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md">
-    <div class="bg-ink text-white px-5 py-4 rounded-2xl shadow-xl flex items-center justify-between gap-3">
-      <span id="toast-message" class="font-bold text-base"></span>
-      <button id="toast-undo-btn" type="button" class="hidden min-h-[44px] px-4 py-1.5 rounded-xl bg-udyellow text-ink font-black text-base shrink-0">もどす</button>
-    </div>
+  <!-- トースト（8秒間「もどす」対応） -->
+  <div id="toast" class="toast hidden">
+    <span id="toast-msg"></span>
+    <button id="toast-undo-btn" type="button" class="toast-undo hidden">もどす</button>
   </div>
 
   <!-- =================================================================
-       JavaScript（IndexedDB + Firebase Firestore ハイブリッド保存＆アプリロジック）
+       純粋な Vanilla JS（外部依存ゼロ）
        ================================================================= -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, deleteDoc, collection, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+  <script>
+    'use strict';
 
-    // ==========================================
-    // 1. 定数・プリセット・テーマカラー定義
-    // ==========================================
-    const AVATAR_OPTIONS = ['🦁','🐰','🐼','🐶','🐱','🐻','🐸','🐧','🦊','🐨','🦖','🚀','🌻','🍓'];
-    const COLOR_THEMES = {
-      blue:   { label: 'あお',     border: '#1976D2', bg: '#E3F2FD', text: '#0D47A1' },
+    // =========================================================
+    // 1. 定数・初期データ
+    // =========================================================
+    const AVATARS = ['🦁','🐰','🦖','🐼','🐶','🐱','🐻','🐸','🐧','🦊','🐨','🚀','🌻','🍓'];
+    const THEMES = {
+      blue:   { label: 'あお',     border: '#1565C0', bg: '#E3F2FD', text: '#0D47A1' },
       green:  { label: 'みどり',   border: '#2E7D32', bg: '#E8F5E9', text: '#1B5E20' },
       orange: { label: 'オレンジ', border: '#E65100', bg: '#FFF3E0', text: '#BF360C' },
       purple: { label: 'むらさき', border: '#6A1B9A', bg: '#F3E5F5', text: '#4A148C' },
@@ -742,30 +1320,30 @@
     };
 
     const DEFAULT_ITEMS = [
-      { id: 'item-1',  name: 'れんらくぶくろ', icon: '📁' },
-      { id: 'item-2',  name: 'おどうぐばこ',   icon: '🧰' },
-      { id: 'item-3',  name: 'たいいくぎ',     icon: '👕' },
-      { id: 'item-4',  name: 'うわばき',       icon: '👟' },
-      { id: 'item-5',  name: 'タブレット',     icon: '📱' },
-      { id: 'item-6',  name: 'すいとう',       icon: '🥤' },
-      { id: 'item-7',  name: 'ふでばこ',       icon: '✏️' },
-      { id: 'item-8',  name: 'プリント',       icon: '📄' },
-      { id: 'item-9',  name: 'ぼうし',         icon: '🧢' },
-      { id: 'item-10', name: 'ハンカチ',       icon: '🧤' },
-      { id: 'item-11', name: 'ランドセル',     icon: '🎒' },
-      { id: 'item-other', name: 'そのほか',    icon: '✨' }
+      { id: 'i1',  name: 'れんらくぶくろ', icon: '📁' },
+      { id: 'i2',  name: 'おどうぐばこ',   icon: '🧰' },
+      { id: 'i3',  name: 'うわばき',       icon: '👟' },
+      { id: 'i4',  name: 'たいいくぎ',     icon: '👕' },
+      { id: 'i5',  name: 'タブレット',     icon: '📱' },
+      { id: 'i6',  name: 'ふでばこ',       icon: '✏️' },
+      { id: 'i7',  name: 'すいとう',       icon: '🥤' },
+      { id: 'i8',  name: 'プリント',       icon: '📄' },
+      { id: 'i9',  name: 'ぼうし',         icon: '🧢' },
+      { id: 'i10', name: 'ハンカチ',       icon: '🧤' },
+      { id: 'i11', name: 'ランドセル',     icon: '🎒' },
+      { id: 'item-other', name: 'そのほか', icon: '✨' }
     ];
 
     const DEFAULT_PLACES = [
-      { id: 'place-1', name: 'つくえの なか',     icon: '🪑' },
-      { id: 'place-2', name: 'ロッカー',          icon: '🗄️' },
-      { id: 'place-3', name: 'ていしゅつボックス', icon: '📥' },
-      { id: 'place-4', name: 'げたばこ',          icon: '👞' },
-      { id: 'place-5', name: 'ろうかの フック',    icon: '🪝' },
-      { id: 'place-6', name: 'ランドセル',        icon: '🎒' },
-      { id: 'place-7', name: 'せんせいの つくえ',  icon: '👩‍🏫' },
-      { id: 'place-8', name: 'たいいくかん',      icon: '🏀' },
-      { id: 'place-other', name: 'そのほか',      icon: '📍' }
+      { id: 'p1', name: 'つくえの なか',     icon: '🪑' },
+      { id: 'p2', name: 'ロッカー',          icon: '🗄️' },
+      { id: 'p3', name: 'ていしゅつボックス', icon: '📥' },
+      { id: 'p4', name: 'げたばこ',          icon: '👞' },
+      { id: 'p5', name: 'ランドセル',        icon: '🎒' },
+      { id: 'p6', name: 'せんせいの つくえ',  icon: '👩‍🏫' },
+      { id: 'p7', name: 'ろうかの フック',    icon: '🪝' },
+      { id: 'p8', name: 'たいいくかん',      icon: '🏀' },
+      { id: 'place-other', name: 'そのほか', icon: '📍' }
     ];
 
     const SAMPLE_STUDENTS = [
@@ -775,362 +1353,230 @@
     ];
 
     const SAMPLE_RECORDS = [
-      { id: 'rec-s1', studentId: 'stu-taro',   itemName: 'れんらくぶくろ', itemIcon: '📁', placeName: 'ていしゅつボックス', placeIcon: '📥', photo: null, status: 'active', createdAt: Date.now() - 3600000, takenAt: null },
-      { id: 'rec-s2', studentId: 'stu-taro',   itemName: 'うわばき',       itemIcon: '👟', placeName: 'げたばこ',          placeIcon: '👞', photo: null, status: 'active', createdAt: Date.now() - 1800000, takenAt: null },
-      { id: 'rec-s3', studentId: 'stu-hanako', itemName: 'たいいくぎ',     itemIcon: '👕', placeName: 'ろうかの フック',    placeIcon: '🪝', photo: null, status: 'active', createdAt: Date.now() - 2400000, takenAt: null }
+      { id: 'rec-1', studentId: 'stu-taro',   itemName: 'れんらくぶくろ', itemIcon: '📁', placeName: 'ていしゅつボックス', placeIcon: '📥', photo: null, status: 'active', createdAt: Date.now() - 3600000, takenAt: null },
+      { id: 'rec-2', studentId: 'stu-taro',   itemName: 'うわばき',       itemIcon: '👟', placeName: 'げたばこ',          placeIcon: '👞', photo: null, status: 'active', createdAt: Date.now() - 1800000, takenAt: null },
+      { id: 'rec-3', studentId: 'stu-hanako', itemName: 'たいいくぎ',     itemIcon: '👕', placeName: 'ロッカー',          placeIcon: '🗄️', photo: null, status: 'active', createdAt: Date.now() - 2400000, takenAt: null }
     ];
 
-    // ==========================================
-    // 2. アプリ状態（State）
-    // ==========================================
+    // =========================================================
+    // 2. アプリ状態
+    // =========================================================
     const state = {
       students: [],
       records: [],
       items: [],
       places: [],
-      currentScreen: 'home', // 'home' | 'student' | 'teacher'
+      teacherPassword: null,
+      teacherPasswordHint: '',
+      // UI状態
+      screen: 'home',
       currentStudentId: null,
       studentTab: 'record',
       teacherTab: 'dashboard',
       ttsEnabled: false,
-      // 児童記録ドラフト
       draft: { step: 1, itemId: null, itemName: '', itemIcon: '📦', placeId: null, placeName: '', placeIcon: '📍', photo: null },
-      // 児童画面検索・スタンプページ
       studentSearch: '',
       studentPlaceFilter: 'ALL',
       stampPage: 1,
-      // Undo用
-      lastTakenRecordId: null,
+      lastTakenId: null,
       toastTimer: null,
-      // かけ算クイズ正解
       lockAnswer: 56,
-      // 先生画面カスタムパスワード（null/空文字ならかけ算クイズ）
-      teacherPassword: null,
-      teacherPasswordHint: '',
-      // 保存エンジン状態
-      cloudConnected: false,
-      db: null,
-      userId: null,
-      appId: typeof __app_id !== 'undefined' ? __app_id : 'oitayo-memo-school'
+      storageEngine: 'IndexedDB'
     };
 
-    // ==========================================
-    // 3. IndexedDB（端末内永続化・オフライン完全対応）
-    // ==========================================
-    const IDB_NAME = 'OitayoMemoClassDB';
-    const IDB_VERSION = 1;
+    // =========================================================
+    // 3. 堅牢な自動保存エンジン（IndexedDB ＋ localStorage フォールバック）
+    // =========================================================
+    const IDB_NAME = 'OitayoMemoStandaloneDB';
+    const LS_KEY = 'oitayo_memo_standalone_v1';
     let idb = null;
 
     function openIDB() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
-        req.onupgradeneeded = (e) => {
-          const db = e.target.result;
-          if (!db.objectStoreNames.contains('students')) db.createObjectStore('students', { keyPath: 'id' });
-          if (!db.objectStoreNames.contains('records'))  db.createObjectStore('records',  { keyPath: 'id' });
-          if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'id' });
-        };
-        req.onsuccess = (e) => { idb = e.target.result; resolve(idb); };
-        req.onerror = (e) => reject(e.target.error);
-      });
-    }
-
-    function idbGetAll(storeName) {
-      return new Promise((resolve, reject) => {
-        const tx = idb.transaction(storeName, 'readonly');
-        const req = tx.objectStore(storeName).getAll();
-        req.onsuccess = () => resolve(req.result || []);
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    function idbPut(storeName, value) {
-      return new Promise((resolve, reject) => {
-        const tx = idb.transaction(storeName, 'readwrite');
-        tx.objectStore(storeName).put(value);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-
-    function idbDelete(storeName, key) {
-      return new Promise((resolve, reject) => {
-        const tx = idb.transaction(storeName, 'readwrite');
-        tx.objectStore(storeName).delete(key);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-
-    function idbClear(storeName) {
-      return new Promise((resolve, reject) => {
-        const tx = idb.transaction(storeName, 'readwrite');
-        tx.objectStore(storeName).clear();
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-
-    // ==========================================
-    // 4. ハイブリッド保存（IndexedDB + Firestore）
-    // ==========================================
-    function setSaveStatus(status) {
-      const badges = document.querySelectorAll('.save-status-badge');
-      badges.forEach(el => {
-        if (status === 'saving') {
-          el.textContent = '⏳ ほぞんちゅう…';
-          el.className = 'save-status-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-udyellow-light text-ink text-xs font-bold';
-        } else if (status === 'saved') {
-          el.textContent = state.cloudConnected ? '☁️ クラウドほぞんずみ' : '✓ たんまつほぞんずみ';
-          el.className = 'save-status-badge inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-udgreen-light text-udgreen-dark text-xs font-bold';
+        if (!('indexedDB' in window)) { reject(new Error('No IndexedDB')); return; }
+        try {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('app')) db.createObjectStore('app', { keyPath: 'id' });
+          };
+          req.onsuccess = (e) => { idb = e.target.result; resolve(idb); };
+          req.onerror = (e) => reject(e.target.error);
+        } catch (err) {
+          reject(err);
         }
       });
-      const detail = document.getElementById('storage-detail-text');
-      if (detail) {
-        detail.textContent = state.cloudConnected
-          ? 'クラウド（自動同期）＋ 端末内（IndexedDB）の二重で自動保存されています。アプリを閉じてもデータは消えません。'
-          : '端末内（IndexedDB）に自動保存されています。オフライン環境やアプリを閉じた後もデータは保持されます。';
+    }
+
+    function setSaveStatus(mode) {
+      document.querySelectorAll('.save-badge').forEach(el => {
+        if (mode === 'saving') {
+          el.textContent = '⏳ ほぞんちゅう…';
+          el.classList.add('saving');
+        } else {
+          el.textContent = '✓ ほぞんずみ';
+          el.classList.remove('saving');
+        }
+      });
+      const info = document.getElementById('storage-engine-info');
+      if (info) {
+        info.textContent = `現在の保存先：${state.storageEngine}（この端末の中に自動保存されます。オフラインでもアプリを閉じてもデータは消えません）`;
       }
     }
 
-    async function saveStudentData(student) {
+    async function persistAll() {
       setSaveStatus('saving');
-      await idbPut('students', student);
-      if (state.cloudConnected && state.db && state.userId) {
-        try {
-          await setDoc(doc(state.db, 'artifacts', state.appId, 'users', state.userId, 'students', student.id), student);
-        } catch (e) { console.warn('Cloud save student error:', e); }
-      }
-      setSaveStatus('saved');
-    }
-
-    async function deleteStudentData(studentId) {
-      setSaveStatus('saving');
-      await idbDelete('students', studentId);
-      if (state.cloudConnected && state.db && state.userId) {
-        try {
-          await deleteDoc(doc(state.db, 'artifacts', state.appId, 'users', state.userId, 'students', studentId));
-        } catch (e) { console.warn('Cloud delete student error:', e); }
-      }
-      setSaveStatus('saved');
-    }
-
-    async function saveRecordData(record) {
-      setSaveStatus('saving');
-      await idbPut('records', record);
-      if (state.cloudConnected && state.db && state.userId) {
-        try {
-          await setDoc(doc(state.db, 'artifacts', state.appId, 'users', state.userId, 'records', record.id), record);
-        } catch (e) { console.warn('Cloud save record error:', e); }
-      }
-      setSaveStatus('saved');
-    }
-
-    async function saveSettingsData() {
-      setSaveStatus('saving');
-      const settingsObj = {
-        id: 'main',
+      const payload = {
+        id: 'root',
+        students: state.students,
+        records: state.records,
         items: state.items,
         places: state.places,
-        teacherPassword: state.teacherPassword || null,
-        teacherPasswordHint: state.teacherPasswordHint || '',
-        initialized: true
+        teacherPassword: state.teacherPassword,
+        teacherPasswordHint: state.teacherPasswordHint,
+        updatedAt: Date.now()
       };
-      await idbPut('settings', settingsObj);
-      if (state.cloudConnected && state.db && state.userId) {
+
+      // IndexedDB 優先保存
+      if (idb) {
         try {
-          await setDoc(doc(state.db, 'artifacts', state.appId, 'users', state.userId, 'settings', 'main'), settingsObj);
-        } catch (e) { console.warn('Cloud save settings error:', e); }
-      }
-      setSaveStatus('saved');
-    }
-
-    async function initStorage() {
-      await openIDB();
-      const settingsArr = await idbGetAll('settings');
-      const mainSetting = settingsArr.find(s => s.id === 'main');
-
-      if (!mainSetting) {
-        // 初回起動：サンプルデータを投入
-        state.items = [...DEFAULT_ITEMS];
-        state.places = [...DEFAULT_PLACES];
-        state.students = [...SAMPLE_STUDENTS];
-        state.records = [...SAMPLE_RECORDS];
-        state.teacherPassword = null;
-        state.teacherPasswordHint = '';
-        await idbPut('settings', { id: 'main', items: state.items, places: state.places, teacherPassword: null, teacherPasswordHint: '', initialized: true });
-        for (const s of state.students) await idbPut('students', s);
-        for (const r of state.records)  await idbPut('records', r);
-      } else {
-        state.items = mainSetting.items || [...DEFAULT_ITEMS];
-        state.places = mainSetting.places || [...DEFAULT_PLACES];
-        state.teacherPassword = mainSetting.teacherPassword || null;
-        state.teacherPasswordHint = mainSetting.teacherPasswordHint || '';
-        state.students = await idbGetAll('students');
-        state.records = await idbGetAll('records');
-      }
-
-      // Firebase初期化（環境変数がある場合のみクラウド同期を有効化）
-      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-        try {
-          const firebaseConfig = JSON.parse(__firebase_config);
-          const app = initializeApp(firebaseConfig);
-          const auth = getAuth(app);
-          const db = getFirestore(app);
-
-          let cred;
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            cred = await signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            cred = await signInAnonymously(auth);
-          }
-
-          if (cred && cred.user) {
-            state.db = db;
-            state.userId = cred.user.uid;
-            state.cloudConnected = true;
-
-            // クラウドにデータがあれば同期、なければローカルをアップロード
-            const stuSnap = await getDocs(collection(db, 'artifacts', state.appId, 'users', state.userId, 'students'));
-            if (stuSnap.empty) {
-              await saveSettingsData();
-              for (const s of state.students) await saveStudentData(s);
-              for (const r of state.records)  await saveRecordData(r);
-            }
-
-            // リアルタイム購読（エラーコールバック必須）
-            onSnapshot(collection(db, 'artifacts', state.appId, 'users', state.userId, 'students'), (snap) => {
-              if (!snap.empty) {
-                state.students = snap.docs.map(d => d.data());
-                refreshCurrentUI();
-              }
-            }, (err) => console.warn('Students snapshot error:', err));
-
-            onSnapshot(collection(db, 'artifacts', state.appId, 'users', state.userId, 'records'), (snap) => {
-              state.records = snap.docs.map(d => d.data());
-              refreshCurrentUI();
-            }, (err) => console.warn('Records snapshot error:', err));
-
-            onSnapshot(collection(db, 'artifacts', state.appId, 'users', state.userId, 'settings'), (snap) => {
-              const mainDoc = snap.docs.find(d => d.id === 'main');
-              if (mainDoc) {
-                const data = mainDoc.data();
-                if (data.items) state.items = data.items;
-                if (data.places) state.places = data.places;
-                state.teacherPassword = data.teacherPassword || null;
-                state.teacherPasswordHint = data.teacherPasswordHint || '';
-                refreshCurrentUI();
-              }
-            }, (err) => console.warn('Settings snapshot error:', err));
-          }
+          await new Promise((resolve, reject) => {
+            const tx = idb.transaction('app', 'readwrite');
+            tx.objectStore('app').put(payload);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+          setSaveStatus('saved');
+          return;
         } catch (e) {
-          console.warn('Firebase接続スキップ（ローカルIndexedDBで動作）:', e);
-          state.cloudConnected = false;
+          console.warn('IndexedDB write failed, falling back to localStorage:', e);
         }
       }
+
+      // localStorage フォールバック
+      try {
+        localStorage.setItem(LS_KEY, JSON.stringify(payload));
+        state.storageEngine = 'localStorage';
+      } catch (e) {
+        console.warn('localStorage write failed:', e);
+      }
       setSaveStatus('saved');
     }
 
-    // ==========================================
-    // 5. 音声読み上げ（Web Speech API）
-    // ==========================================
-    window.speakText = function(text, force = false) {
+    async function loadAll() {
+      let data = null;
+      try {
+        await openIDB();
+        data = await new Promise((resolve, reject) => {
+          const tx = idb.transaction('app', 'readonly');
+          const req = tx.objectStore('app').get('root');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+        state.storageEngine = 'IndexedDB';
+      } catch (e) {
+        state.storageEngine = 'localStorage';
+        try {
+          const raw = localStorage.getItem(LS_KEY);
+          if (raw) data = JSON.parse(raw);
+        } catch (err) {
+          console.warn('localStorage read failed:', err);
+        }
+      }
+
+      if (!data) {
+        state.students = JSON.parse(JSON.stringify(SAMPLE_STUDENTS));
+        state.records = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
+        state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        state.places = JSON.parse(JSON.stringify(DEFAULT_PLACES));
+        state.teacherPassword = null;
+        state.teacherPasswordHint = '';
+        await persistAll();
+      } else {
+        state.students = Array.isArray(data.students) ? data.students : [];
+        state.records = Array.isArray(data.records) ? data.records : [];
+        state.items = Array.isArray(data.items) ? data.items : JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        state.places = Array.isArray(data.places) ? data.places : JSON.parse(JSON.stringify(DEFAULT_PLACES));
+        state.teacherPassword = data.teacherPassword || null;
+        state.teacherPasswordHint = data.teacherPasswordHint || '';
+      }
+      setSaveStatus('saved');
+    }
+
+    // =========================================================
+    // 4. 音声読み上げ（Web Speech API・デフォルトOFF）
+    // =========================================================
+    function speakText(text, force = false) {
       if (!state.ttsEnabled && !force) return;
       if (!('speechSynthesis' in window)) return;
       try {
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'ja-JP';
-        utter.rate = 0.92;
-        utter.pitch = 1.05;
-        window.speechSynthesis.speak(utter);
-      } catch (e) { console.warn('TTS error:', e); }
-    };
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ja-JP';
+        u.rate = 0.92;
+        u.pitch = 1.05;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
 
-    window.toggleTTS = function() {
+    function toggleTTS() {
       state.ttsEnabled = !state.ttsEnabled;
-      document.querySelectorAll('.tts-toggle-btn').forEach(btn => {
-        const icon = btn.querySelector('.tts-icon');
-        const label = btn.querySelector('.tts-label');
-        if (state.ttsEnabled) {
-          btn.classList.remove('bg-stone-100', 'border-stone-300', 'text-ink');
-          btn.classList.add('bg-udblue-light', 'border-udblue', 'text-udblue-dark');
-          if (icon) icon.textContent = '🔊';
-          if (label) label.textContent = 'よみあげ：オン';
-        } else {
-          btn.classList.remove('bg-udblue-light', 'border-udblue', 'text-udblue-dark');
-          btn.classList.add('bg-stone-100', 'border-stone-300', 'text-ink');
-          if (icon) icon.textContent = '🔇';
-          if (label) label.textContent = 'よみあげ：オフ';
-        }
+      document.querySelectorAll('.tts-btn').forEach(btn => {
+        btn.className = state.ttsEnabled ? 'btn btn-blue-soft tts-btn' : 'btn btn-gray tts-btn';
+        btn.querySelector('.tts-icon').textContent = state.ttsEnabled ? '🔊' : '🔇';
+        btn.querySelector('.tts-text').textContent = state.ttsEnabled ? 'よみあげ ON' : 'よみあげ OFF';
       });
-      if (state.ttsEnabled) {
-        window.speakText('よみあげを オンに したよ', true);
-      } else if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
+      if (state.ttsEnabled) speakText('よみあげを オンに したよ', true);
+      else if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
 
-    // ==========================================
-    // 6. 画面遷移・共通UI更新
-    // ==========================================
-    function showScreen(screenName) {
-      state.currentScreen = screenName;
-      document.getElementById('screen-home').classList.toggle('hidden', screenName !== 'home');
-      document.getElementById('screen-student').classList.toggle('hidden', screenName !== 'student');
-      document.getElementById('screen-teacher').classList.toggle('hidden', screenName !== 'teacher');
+    // =========================================================
+    // 5. 画面遷移・ホーム画面
+    // =========================================================
+    function showScreen(name) {
+      state.screen = name;
+      document.getElementById('screen-home').classList.toggle('hidden', name !== 'home');
+      document.getElementById('screen-student').classList.toggle('hidden', name !== 'student');
+      document.getElementById('screen-teacher').classList.toggle('hidden', name !== 'teacher');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    window.goHome = function() {
+    function goHome() {
       state.currentStudentId = null;
       showScreen('home');
-      renderHomeStudents();
-      window.speakText('だれが つかうか えらんでね');
-    };
-
-    function refreshCurrentUI() {
-      if (state.currentScreen === 'home') renderHomeStudents();
-      else if (state.currentScreen === 'student') renderStudentCurrentTab();
-      else if (state.currentScreen === 'teacher') renderTeacherCurrentTab();
+      renderHome();
+      speakText('だれが つかうか えらんでね');
     }
 
-    // ==========================================
-    // 7. 画面A：児童選択ホーム
-    // ==========================================
-    function renderHomeStudents() {
-      const grid = document.getElementById('home-students-grid');
-      const empty = document.getElementById('home-empty-students');
+    function renderHome() {
+      const grid = document.getElementById('home-student-grid');
+      const empty = document.getElementById('home-empty');
       grid.innerHTML = '';
 
-      const sorted = [...state.students].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-      if (sorted.length === 0) {
+      if (state.students.length === 0) {
         empty.classList.remove('hidden');
         return;
       }
       empty.classList.add('hidden');
 
-      sorted.forEach(stu => {
-        const theme = COLOR_THEMES[stu.color] || COLOR_THEMES.blue;
+      state.students.forEach(stu => {
+        const th = THEMES[stu.color] || THEMES.blue;
         const activeCount = state.records.filter(r => r.studentId === stu.id && r.status === 'active').length;
-
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'tap-card gentle-transition bg-white rounded-3xl p-5 flex flex-col items-center justify-center gap-3 shadow-sm hover:shadow-md text-center';
-        btn.style.border = `4px solid ${theme.border}`;
+        btn.className = 'student-card';
+        btn.style.borderColor = th.border;
         btn.innerHTML = `
-          <div class="w-20 h-20 rounded-3xl flex items-center justify-center text-5xl" style="background-color:${theme.bg};">${stu.avatar}</div>
-          <div class="text-2xl font-black text-ink">${escapeHtml(stu.name)}</div>
-          <div class="px-3 py-1 rounded-full text-sm font-black" style="background-color:${theme.bg}; color:${theme.text};">
-            いま ${activeCount}こ
-          </div>
+          <div class="avatar-box" style="background:${th.bg};">${stu.avatar}</div>
+          <div class="student-name">${esc(stu.name)}</div>
+          <div class="count-pill" style="background:${th.bg}; color:${th.text};">いま ${activeCount}こ</div>
         `;
-        btn.addEventListener('click', () => enterStudentScreen(stu.id));
+        btn.onclick = () => enterStudent(stu.id);
         grid.appendChild(btn);
       });
     }
 
-    function enterStudentScreen(studentId) {
+    function enterStudent(studentId) {
       const stu = state.students.find(s => s.id === studentId);
       if (!stu) return;
       state.currentStudentId = studentId;
@@ -1138,155 +1584,144 @@
       state.studentPlaceFilter = 'ALL';
       state.stampPage = Math.max(1, Math.ceil((stu.stamps || 0) / 10));
 
-      const theme = COLOR_THEMES[stu.color] || COLOR_THEMES.blue;
-      const header = document.getElementById('student-header');
-      header.style.borderBottomColor = theme.border;
-      const avatarEl = document.getElementById('student-header-avatar');
-      avatarEl.textContent = stu.avatar;
-      avatarEl.style.backgroundColor = theme.bg;
-      avatarEl.style.borderColor = theme.border;
-      document.getElementById('student-header-name').textContent = `${stu.name} の おいたよメモ`;
+      const th = THEMES[stu.color] || THEMES.blue;
+      document.getElementById('student-header').style.borderBottomColor = th.border;
+      const av = document.getElementById('student-header-avatar');
+      av.textContent = stu.avatar;
+      av.style.background = th.bg;
+      av.style.border = `2px solid ${th.border}`;
+      document.getElementById('student-header-name').textContent = `${stu.name} の メモ`;
 
       resetDraft();
       showScreen('student');
-      window.switchStudentTab('record');
-      window.speakText(`${stu.name} の おいたよメモだよ`);
+      switchStudentTab('record');
+      speakText(`${stu.name} の おいたよメモだよ`);
     }
 
-    // ==========================================
-    // 8. 画面B：児童個人画面
-    // ==========================================
-    window.switchStudentTab = function(tabName) {
-      state.studentTab = tabName;
+    // =========================================================
+    // 6. 児童個人画面（3タブ）
+    // =========================================================
+    function switchStudentTab(tab) {
+      state.studentTab = tab;
       ['record', 'list', 'stamp'].forEach(t => {
-        document.getElementById(`student-tab-${t}`).classList.toggle('hidden', t !== tabName);
-        const btn = document.getElementById(`stab-btn-${t}`);
-        if (t === tabName) {
-          btn.classList.add('text-udblue', 'bg-udblue-light/60', 'border-udblue', 'font-black');
-          btn.classList.remove('text-subink', 'border-transparent', 'font-bold');
-        } else {
-          btn.classList.remove('text-udblue', 'bg-udblue-light/60', 'border-udblue', 'font-black');
-          btn.classList.add('text-subink', 'border-transparent', 'font-bold');
-        }
+        document.getElementById(`stab-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
       });
-      renderStudentCurrentTab();
+      if (tab === 'record') { renderItemChoices(); renderPlaceChoices(); }
+      else if (tab === 'list') { renderStudentPlaceFilters(); renderStudentRecords(); }
+      else if (tab === 'stamp') { renderStampSheet(); }
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    function renderStudentCurrentTab() {
-      if (state.studentTab === 'record') {
-        renderItemGrid();
-        renderPlaceGrid();
-      } else if (state.studentTab === 'list') {
-        renderStudentPlaceFilters();
-        renderStudentRecordsList();
-      } else if (state.studentTab === 'stamp') {
-        renderStudentStampSheet();
-      }
     }
 
-    // --- ステップ記録 ---
-    function updateStepUI(step) {
+    function updateStep(step) {
       state.draft.step = step;
-      document.getElementById('record-step-1').classList.toggle('hidden', step !== 1);
-      document.getElementById('record-step-2').classList.toggle('hidden', step !== 2);
-      document.getElementById('record-step-3').classList.toggle('hidden', step !== 3);
-      document.getElementById('record-complete').classList.toggle('hidden', step !== 4);
-
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById(`step-panel-${i}`).classList.toggle('hidden', i !== step);
+      }
       for (let i = 1; i <= 3; i++) {
-        const dot = document.getElementById(`step-dot-${i}`);
-        const txt = document.getElementById(`step-text-${i}`);
-        if (step >= i && step <= 3) {
-          dot.className = 'w-10 h-10 rounded-full flex items-center justify-center font-black text-lg border-2 bg-udblue text-white border-udblue';
-          txt.className = 'text-xs sm:text-sm font-bold text-udblue';
-        } else {
-          dot.className = 'w-10 h-10 rounded-full flex items-center justify-center font-black text-lg border-2 bg-stone-100 text-subink border-stone-300';
-          txt.className = 'text-xs sm:text-sm font-bold text-subink';
-        }
+        const active = step >= i && step <= 3;
+        document.getElementById(`step-c${i}`).classList.toggle('active', active);
+        document.getElementById(`step-l${i}`).classList.toggle('active', active);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function renderItemGrid() {
-      const grid = document.getElementById('item-grid');
+    function renderItemChoices() {
+      const grid = document.getElementById('item-choice-grid');
       grid.innerHTML = '';
       state.items.forEach(item => {
-        const isSel = state.draft.itemId === item.id;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `tap-card gentle-transition min-h-[96px] p-3 rounded-3xl bg-white border-2 border-stone-200 flex flex-col items-center justify-center gap-1.5 shadow-sm ${isSel ? 'card-selected-blue' : ''}`;
-        btn.innerHTML = `<span class="text-4xl" aria-hidden="true">${item.icon}</span><span class="text-sm sm:text-base font-black text-ink text-center leading-tight">${escapeHtml(item.name)}</span>`;
-        btn.addEventListener('click', () => {
+        btn.className = 'choice-btn' + (state.draft.itemId === item.id ? ' selected-blue' : '');
+        btn.innerHTML = `<span class="emoji">${item.icon}</span><span class="label">${esc(item.name)}</span>`;
+        btn.onclick = () => {
           state.draft.itemId = item.id;
           state.draft.itemIcon = item.icon;
           const inp = document.getElementById('custom-item-input');
           if (item.id === 'item-other') {
             state.draft.itemName = inp.value.trim();
             inp.focus();
-            window.speakText('そのほか。なまえを かいてね');
+            speakText('そのほか。なまえを かいてね');
           } else {
             state.draft.itemName = item.name;
             inp.value = '';
-            window.speakText(item.name);
+            speakText(item.name);
           }
-          renderItemGrid();
-          validateStep1();
-        });
+          renderItemChoices();
+          document.getElementById('btn-to-step2').disabled = !state.draft.itemName.trim();
+        };
         grid.appendChild(btn);
       });
     }
 
-    function validateStep1() {
-      document.getElementById('to-step-2-btn').disabled = !state.draft.itemName.trim();
-    }
-
-    function renderPlaceGrid() {
-      const grid = document.getElementById('place-grid');
+    function renderPlaceChoices() {
+      const grid = document.getElementById('place-choice-grid');
       grid.innerHTML = '';
       state.places.forEach(place => {
-        const isSel = state.draft.placeId === place.id;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `tap-card gentle-transition min-h-[90px] p-3 rounded-3xl bg-white border-2 border-stone-200 flex flex-col items-center justify-center gap-1.5 shadow-sm ${isSel ? 'card-selected-green' : ''}`;
-        btn.innerHTML = `<span class="text-4xl" aria-hidden="true">${place.icon}</span><span class="text-sm sm:text-base font-black text-ink text-center leading-tight">${escapeHtml(place.name)}</span>`;
-        btn.addEventListener('click', () => {
+        btn.className = 'choice-btn' + (state.draft.placeId === place.id ? ' selected-green' : '');
+        btn.innerHTML = `<span class="emoji">${place.icon}</span><span class="label">${esc(place.name)}</span>`;
+        btn.onclick = () => {
           state.draft.placeId = place.id;
           state.draft.placeIcon = place.icon;
           const inp = document.getElementById('custom-place-input');
           if (place.id === 'place-other') {
             state.draft.placeName = inp.value.trim();
             inp.focus();
-            window.speakText('そのほか。ばしょを かいてね');
+            speakText('そのほか。ばしょを かいてね');
           } else {
             state.draft.placeName = place.name;
             inp.value = '';
-            window.speakText(place.name);
+            speakText(place.name);
           }
-          renderPlaceGrid();
-          validateStep2();
-        });
+          renderPlaceChoices();
+          document.getElementById('btn-to-step3').disabled = !state.draft.placeName.trim();
+        };
         grid.appendChild(btn);
       });
     }
 
-    function validateStep2() {
-      document.getElementById('to-step-3-btn').disabled = !state.draft.placeName.trim();
+    function resetDraft() {
+      state.draft = { step: 1, itemId: null, itemName: '', itemIcon: '📦', placeId: null, placeName: '', placeIcon: '📍', photo: null };
+      document.getElementById('custom-item-input').value = '';
+      document.getElementById('custom-place-input').value = '';
+      document.getElementById('photo-file-input').value = '';
+      document.getElementById('photo-preview-wrap').classList.add('hidden');
+      document.getElementById('btn-photo-clear').classList.add('hidden');
+      document.getElementById('btn-to-step2').disabled = true;
+      document.getElementById('btn-to-step3').disabled = true;
+      updateStep(1);
     }
 
-    function prepareConfirmStep() {
-      document.getElementById('confirm-item-icon').textContent = state.draft.itemIcon;
-      document.getElementById('confirm-item-name').textContent = state.draft.itemName;
-      document.getElementById('confirm-place-icon').textContent = state.draft.placeIcon;
-      document.getElementById('confirm-place-name').textContent = state.draft.placeName;
-      document.getElementById('confirm-sentence').textContent = `「${state.draft.itemName}」を「${state.draft.placeName}」に おいたよ！`;
-      updateStepUI(3);
-      window.speakText(`${state.draft.itemName} を ${state.draft.placeName} に おいたよ。これで いいかな？`);
+    function handlePhotoFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const MAX = 640;
+          let w = img.width, h = img.height;
+          if (w > h && w > MAX) { h = Math.round(h * MAX / w); w = MAX; }
+          else if (h > MAX) { w = Math.round(w * MAX / h); h = MAX; }
+          const cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = cv.toDataURL('image/jpeg', 0.72);
+          state.draft.photo = dataUrl;
+          document.getElementById('photo-preview-img').src = dataUrl;
+          document.getElementById('photo-preview-wrap').classList.remove('hidden');
+          document.getElementById('btn-photo-clear').classList.remove('hidden');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
     }
 
-    async function saveNewStudentRecord() {
+    async function saveStudentRecord() {
       const stu = state.students.find(s => s.id === state.currentStudentId);
       if (!stu) return;
-
       const rec = {
         id: 'rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
         studentId: stu.id,
@@ -1299,362 +1734,268 @@
         createdAt: Date.now(),
         takenAt: null
       };
-
       state.records.unshift(rec);
       stu.stamps = (stu.stamps || 0) + 1;
-      await saveRecordData(rec);
-      await saveStudentData(stu);
+      await persistAll();
 
-      const isMilestone = stu.stamps % 10 === 0;
-      document.getElementById('complete-emoji').textContent = isMilestone ? '🎉' : '🌟';
-      document.getElementById('praise-title').textContent = isMilestone
-        ? `やったね！スタンプ ${stu.stamps}こ たっせい！`
-        : 'きろく できたね！すごい！';
-      document.getElementById('praise-sub').textContent = isMilestone
-        ? 'スタンプちょうが 1まい いっぱいに なったよ！おめでとう！'
-        : 'できたスタンプ（ほし）が 1つ ふえたよ！';
-      document.getElementById('complete-stamp-count').textContent = stu.stamps;
-
-      updateStepUI(4);
-      window.speakText(document.getElementById('praise-title').textContent);
+      const milestone = stu.stamps % 10 === 0;
+      document.getElementById('done-emoji').textContent = milestone ? '🎉' : '🌟';
+      document.getElementById('done-title').textContent = milestone ? `やったね！スタンプ ${stu.stamps}こ たっせい！` : 'きろく できたね！すごい！';
+      document.getElementById('done-sub').textContent = milestone ? 'スタンプちょうが 1まい いっぱいに なったよ！' : 'ほしスタンプが 1つ ふえたよ！';
+      document.getElementById('done-stamp-num').textContent = stu.stamps;
+      updateStep(4);
+      speakText(document.getElementById('done-title').textContent);
     }
 
-    function resetDraft() {
-      state.draft = { step: 1, itemId: null, itemName: '', itemIcon: '📦', placeId: null, placeName: '', placeIcon: '📍', photo: null };
-      document.getElementById('custom-item-input').value = '';
-      document.getElementById('custom-place-input').value = '';
-      document.getElementById('photo-input').value = '';
-      document.getElementById('photo-preview-container').classList.add('hidden');
-      document.getElementById('photo-clear-btn').classList.add('hidden');
-      validateStep1();
-      validateStep2();
-      updateStepUI(1);
-    }
-
-    // 写真自動圧縮（長辺640px以下・JPEG）
-    function handlePhotoUpload(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          const MAX = 640;
-          let w = img.width, h = img.height;
-          if (w > h && w > MAX) { h = Math.round(h * MAX / w); w = MAX; }
-          else if (h > MAX) { w = Math.round(w * MAX / h); h = MAX; }
-          const canvas = document.createElement('canvas');
-          canvas.width = w; canvas.height = h;
-          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-          state.draft.photo = dataUrl;
-          document.getElementById('photo-preview').src = dataUrl;
-          document.getElementById('photo-preview-container').classList.remove('hidden');
-          document.getElementById('photo-clear-btn').classList.remove('hidden');
-          window.speakText('しゃしんを つけたよ');
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    // --- いま あるもの一覧 ---
+    // --- いま あるもの ---
     function renderStudentPlaceFilters() {
-      const bar = document.getElementById('student-place-filters');
-      bar.innerHTML = '';
-      const myActive = state.records.filter(r => r.studentId === state.currentStudentId && r.status === 'active');
-      const places = Array.from(new Set(myActive.map(r => r.placeName)));
-      const filters = [{ label: 'ぜんぶ', val: 'ALL' }, ...places.map(p => ({ label: p, val: p }))];
-
-      filters.forEach(f => {
-        const active = state.studentPlaceFilter === f.val;
+      const wrap = document.getElementById('student-place-filters');
+      wrap.innerHTML = '';
+      const active = state.records.filter(r => r.studentId === state.currentStudentId && r.status === 'active');
+      const places = Array.from(new Set(active.map(r => r.placeName)));
+      const list = [{ label: 'ぜんぶ', val: 'ALL' }, ...places.map(p => ({ label: p, val: p }))];
+      list.forEach(f => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `gentle-transition shrink-0 min-h-[48px] px-4 py-2 rounded-2xl font-bold text-sm border-2 ${active ? 'bg-udgreen text-white border-udgreen' : 'bg-white text-ink border-stone-200'}`;
+        btn.className = 'filter-chip' + (state.studentPlaceFilter === f.val ? ' active' : '');
         btn.textContent = f.label;
-        btn.addEventListener('click', () => {
+        btn.onclick = () => {
           state.studentPlaceFilter = f.val;
           renderStudentPlaceFilters();
-          renderStudentRecordsList();
-        });
-        bar.appendChild(btn);
+          renderStudentRecords();
+        };
+        wrap.appendChild(btn);
       });
     }
 
-    function renderStudentRecordsList() {
-      const list = document.getElementById('student-records-list');
-      const empty = document.getElementById('student-empty-records');
+    function renderStudentRecords() {
+      const wrap = document.getElementById('student-records-wrap');
+      const empty = document.getElementById('student-records-empty');
       const q = state.studentSearch.trim().toLowerCase();
 
-      const filtered = state.records
+      const list = state.records
         .filter(r => r.studentId === state.currentStudentId && r.status === 'active')
         .filter(r => state.studentPlaceFilter === 'ALL' || r.placeName === state.studentPlaceFilter)
         .filter(r => !q || r.itemName.toLowerCase().includes(q) || r.placeName.toLowerCase().includes(q))
         .sort((a, b) => b.createdAt - a.createdAt);
 
-      document.getElementById('student-records-count').textContent = `${filtered.length}こ`;
-      list.innerHTML = '';
-      if (filtered.length === 0) {
-        empty.classList.remove('hidden');
-        return;
-      }
+      document.getElementById('student-list-count').textContent = `${list.length}こ`;
+      wrap.innerHTML = '';
+      if (list.length === 0) { empty.classList.remove('hidden'); return; }
       empty.classList.add('hidden');
 
-      filtered.forEach(rec => {
+      list.forEach(rec => {
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-3xl p-5 border-2 border-stone-200 shadow-sm space-y-4';
-        const photoHtml = rec.photo
-          ? `<img src="${rec.photo}" alt="しゃしん" onclick="openPhotoModal('${rec.photo}')" class="cursor-pointer w-full max-h-52 object-cover rounded-2xl border-2 border-stone-200 hover:opacity-90">`
-          : '';
-
+        card.className = 'card stack-sm';
         card.innerHTML = `
-          <div class="flex items-center justify-between text-sm font-bold text-subink">
-            <span>🕒 ${formatFriendlyTime(rec.createdAt)}</span>
-            <button type="button" class="speak-btn min-h-[44px] px-3 rounded-xl bg-warmgray text-ink font-bold flex items-center gap-1">🔊 きく</button>
+          <div class="row-between">
+            <span style="font-size:13px; font-weight:800; color:var(--sub-ink);">🕒 ${fmtTime(rec.createdAt)}</span>
+            <button type="button" class="btn btn-gray btn-speak" style="min-height:42px; padding:6px 12px; font-size:13px;">🔊 きく</button>
           </div>
-          <div class="flex items-center justify-between gap-2 bg-cream p-3 sm:p-4 rounded-2xl border border-stone-200">
-            <div class="flex items-center gap-2 flex-1 min-w-0">
-              <span class="text-4xl shrink-0">${rec.itemIcon}</span>
-              <span class="text-lg sm:text-xl font-black text-ink truncate">${escapeHtml(rec.itemName)}</span>
+          <div class="record-pair">
+            <div class="record-side">
+              <span style="font-size:32px;">${rec.itemIcon}</span>
+              <span class="record-text">${esc(rec.itemName)}</span>
             </div>
-            <span class="text-2xl font-black text-udblue shrink-0">➔</span>
-            <div class="flex items-center gap-2 flex-1 min-w-0 justify-end">
-              <span class="text-3xl shrink-0">${rec.placeIcon}</span>
-              <span class="text-lg sm:text-xl font-black text-udgreen-dark truncate">${escapeHtml(rec.placeName)}</span>
+            <span style="font-size:22px; font-weight:900; color:var(--blue);">➔</span>
+            <div class="record-side right">
+              <span style="font-size:28px;">${rec.placeIcon}</span>
+              <span class="record-text" style="color:var(--green-dark);">${esc(rec.placeName)}</span>
             </div>
           </div>
-          ${photoHtml}
-          <button type="button" class="take-btn gentle-transition w-full min-h-[54px] rounded-2xl bg-udorange-light border-2 border-udorange/40 text-udorange-dark font-black text-lg hover:bg-udorange hover:text-white">
-            ✅ とったよ！（もうない）
-          </button>
+          ${rec.photo ? `<img class="photo-thumb" src="${rec.photo}" alt="しゃしん" onclick="openPhotoModal('${rec.photo}')">` : ''}
+          <button type="button" class="btn btn-orange-soft btn-full btn-take">✅ とったよ！（もうない）</button>
         `;
-        card.querySelector('.speak-btn').addEventListener('click', () => window.speakText(`${rec.itemName} は、${rec.placeName} に あるよ`, true));
-        card.querySelector('.take-btn').addEventListener('click', () => markRecordTaken(rec.id, true));
-        list.appendChild(card);
+        card.querySelector('.btn-speak').onclick = () => speakText(`${rec.itemName} は、${rec.placeName} に あるよ`, true);
+        card.querySelector('.btn-take').onclick = () => markTaken(rec.id, true);
+        wrap.appendChild(card);
       });
     }
 
-    async function markRecordTaken(recordId, showUndoToast = true) {
-      const rec = state.records.find(r => r.id === recordId);
+    async function markTaken(id, withUndo) {
+      const rec = state.records.find(r => r.id === id);
       if (!rec) return;
       rec.status = 'taken';
       rec.takenAt = Date.now();
-      await saveRecordData(rec);
-      refreshCurrentUI();
-
-      if (showUndoToast) {
-        state.lastTakenRecordId = recordId;
-        window.speakText(`${rec.itemName} を とったよ`);
+      await persistAll();
+      if (state.screen === 'student') { renderStudentPlaceFilters(); renderStudentRecords(); }
+      else if (state.screen === 'teacher') { renderTeacherDashboard(); }
+      if (withUndo) {
+        state.lastTakenId = id;
+        speakText(`${rec.itemName} を とったよ`);
         showToast(`「${rec.itemName}」を とったよ！`, true);
       }
     }
 
-    async function undoTakenRecord() {
-      if (!state.lastTakenRecordId) return;
-      const rec = state.records.find(r => r.id === state.lastTakenRecordId);
+    async function undoTaken() {
+      if (!state.lastTakenId) return;
+      const rec = state.records.find(r => r.id === state.lastTakenId);
       if (rec) {
         rec.status = 'active';
         rec.takenAt = null;
-        await saveRecordData(rec);
-        refreshCurrentUI();
-        window.speakText('もとに もどしたよ');
+        await persistAll();
+        renderStudentPlaceFilters();
+        renderStudentRecords();
+        speakText('もとに もどしたよ');
       }
-      state.lastTakenRecordId = null;
+      state.lastTakenId = null;
       hideToast();
     }
 
     // --- スタンプ帳 ---
-    function renderStudentStampSheet() {
+    function renderStampSheet() {
       const stu = state.students.find(s => s.id === state.currentStudentId);
       if (!stu) return;
       const total = stu.stamps || 0;
       const maxPages = Math.max(1, Math.ceil(total / 10));
       if (state.stampPage > maxPages) state.stampPage = maxPages;
 
-      document.getElementById('student-total-stamps').textContent = total;
-      document.getElementById('student-stamp-page-info').textContent = `${state.stampPage}まいめ / ${maxPages}まい`;
-      document.getElementById('stamp-prev-page').disabled = state.stampPage <= 1;
-      document.getElementById('stamp-next-page').disabled = state.stampPage >= maxPages;
+      document.getElementById('stamp-total-num').textContent = total;
+      document.getElementById('stamp-page-label').textContent = `${state.stampPage}まいめ / ${maxPages}まい`;
+      document.getElementById('btn-stamp-prev').disabled = state.stampPage <= 1;
+      document.getElementById('btn-stamp-next').disabled = state.stampPage >= maxPages;
 
-      const grid = document.getElementById('student-stamp-grid');
+      const grid = document.getElementById('stamp-grid');
       grid.innerHTML = '';
-      const startNum = (state.stampPage - 1) * 10;
+      const offset = (state.stampPage - 1) * 10;
       for (let i = 1; i <= 10; i++) {
-        const num = startNum + i;
-        const filled = num <= total;
+        const n = offset + i;
         const cell = document.createElement('div');
-        cell.className = `aspect-square rounded-2xl flex items-center justify-center border-2 font-black ${
-          filled ? 'bg-udyellow-light border-udyellow text-3xl sm:text-4xl shadow-sm' : 'bg-white border-dashed border-stone-300 text-stone-300 text-lg'
-        }`;
-        cell.textContent = filled ? '⭐' : num;
+        cell.className = 'stamp-cell' + (n <= total ? ' filled' : '');
+        cell.textContent = n <= total ? '⭐' : n;
         grid.appendChild(cell);
       }
     }
 
-    // ==========================================
-    // 9. 画面C：先生用の管理画面
-    // ==========================================
-    window.togglePasswordVisibility = function(inputId, btn) {
-      const inp = document.getElementById(inputId);
-      if (!inp) return;
-      const isHidden = inp.type === 'password';
-      inp.type = isHidden ? 'text' : 'password';
-      if (btn) btn.textContent = isHidden ? '🙈' : '👁️';
-    };
+    // =========================================================
+    // 7. 先生用管理画面（ロック・4タブ・パスワード設定）
+    // =========================================================
+    function togglePwEye(inputId, btn) {
+      const el = document.getElementById(inputId);
+      const isPw = el.type === 'password';
+      el.type = isPw ? 'text' : 'password';
+      btn.textContent = isPw ? '🙈' : '👁️';
+    }
 
-    window.toggleLockHint = function() {
-      document.getElementById('lock-hint-text').classList.toggle('hidden');
-    };
+    function toggleLockHint() {
+      document.getElementById('lock-hint-body').classList.toggle('hidden');
+    }
 
-    window.openTeacherLockModal = function() {
-      const hasCustomPw = Boolean(state.teacherPassword);
-      const quizMode = document.getElementById('lock-quiz-mode');
-      const pwMode = document.getElementById('lock-password-mode');
-      const errEl = document.getElementById('lock-quiz-error');
-      const forgotEl = document.getElementById('lock-forgot-details');
+    function openTeacherLockModal() {
+      const hasPw = Boolean(state.teacherPassword);
+      document.getElementById('lock-error').classList.add('hidden');
+      document.getElementById('lock-mode-quiz').classList.toggle('hidden', hasPw);
+      document.getElementById('lock-mode-pw').classList.toggle('hidden', !hasPw);
+      const forgot = document.getElementById('lock-forgot-box');
+      forgot.classList.toggle('hidden', !hasPw);
+      forgot.open = false;
 
-      errEl.classList.add('hidden');
-      forgotEl.open = false;
-
-      if (hasCustomPw) {
-        quizMode.classList.add('hidden');
-        pwMode.classList.remove('hidden');
-        forgotEl.classList.remove('hidden');
-
-        const pwInput = document.getElementById('lock-password-input');
-        pwInput.value = '';
-        pwInput.type = 'password';
-        pwInput.classList.remove('border-udorange');
-
-        const hintWrap = document.getElementById('lock-hint-wrapper');
-        const hintText = document.getElementById('lock-hint-text');
-        hintText.classList.add('hidden');
+      if (hasPw) {
+        const inp = document.getElementById('lock-pw-input');
+        inp.value = '';
+        inp.type = 'password';
+        const hintArea = document.getElementById('lock-hint-area');
+        const hintBody = document.getElementById('lock-hint-body');
+        hintBody.classList.add('hidden');
         if (state.teacherPasswordHint) {
-          hintWrap.classList.remove('hidden');
-          hintText.textContent = `ヒント：${state.teacherPasswordHint}`;
+          hintArea.classList.remove('hidden');
+          hintBody.textContent = `ヒント：${state.teacherPasswordHint}`;
         } else {
-          hintWrap.classList.add('hidden');
+          hintArea.classList.add('hidden');
         }
-        document.getElementById('modal-teacher-lock').classList.remove('hidden');
-        setTimeout(() => pwInput.focus(), 100);
+        document.getElementById('modal-lock').classList.remove('hidden');
+        setTimeout(() => inp.focus(), 80);
       } else {
-        quizMode.classList.remove('hidden');
-        pwMode.classList.add('hidden');
-        forgotEl.classList.add('hidden');
-
-        const a = Math.floor(Math.random() * 5) + 4; // 4~8
-        const b = Math.floor(Math.random() * 5) + 4; // 4~8
+        const a = Math.floor(Math.random() * 5) + 4;
+        const b = Math.floor(Math.random() * 5) + 4;
         state.lockAnswer = a * b;
-        document.getElementById('lock-quiz-question').textContent = `${a} × ${b} = ?`;
-        const ansInput = document.getElementById('lock-quiz-answer');
-        ansInput.value = '';
-        ansInput.classList.remove('border-udorange');
-        document.getElementById('modal-teacher-lock').classList.remove('hidden');
-        setTimeout(() => ansInput.focus(), 100);
+        document.getElementById('lock-quiz-text').textContent = `${a} × ${b} = ?`;
+        const inp = document.getElementById('lock-quiz-input');
+        inp.value = '';
+        document.getElementById('modal-lock').classList.remove('hidden');
+        setTimeout(() => inp.focus(), 80);
       }
-    };
+    }
 
-    window.verifyTeacherLock = function() {
-      const errEl = document.getElementById('lock-quiz-error');
+    function verifyTeacherLock() {
+      const err = document.getElementById('lock-error');
       if (state.teacherPassword) {
-        const pwInput = document.getElementById('lock-password-input');
-        if (pwInput.value === state.teacherPassword) {
-          window.closeModal('modal-teacher-lock');
+        if (document.getElementById('lock-pw-input').value === state.teacherPassword) {
+          closeModal('modal-lock');
           showScreen('teacher');
-          window.switchTeacherTab('dashboard');
+          switchTeacherTab('dashboard');
         } else {
-          errEl.textContent = 'パスワードがちがいます。もういちど いれてください。';
-          errEl.classList.remove('hidden');
-          pwInput.classList.add('border-udorange');
+          err.textContent = 'パスワードがちがいます。もういちど いれてください。';
+          err.classList.remove('hidden');
         }
       } else {
-        const ansInput = document.getElementById('lock-quiz-answer');
-        const val = parseInt(ansInput.value, 10);
-        if (val === state.lockAnswer) {
-          window.closeModal('modal-teacher-lock');
+        if (parseInt(document.getElementById('lock-quiz-input').value, 10) === state.lockAnswer) {
+          closeModal('modal-lock');
           showScreen('teacher');
-          window.switchTeacherTab('dashboard');
+          switchTeacherTab('dashboard');
         } else {
-          errEl.textContent = 'こたえが ちがいます。もういちど ためしてください。';
-          errEl.classList.remove('hidden');
-          ansInput.classList.add('border-udorange');
+          err.textContent = 'こたえが ちがいます。もういちど ためしてください。';
+          err.classList.remove('hidden');
         }
       }
-    };
+    }
 
-    window.switchTeacherTab = function(tabName) {
-      state.teacherTab = tabName;
+    function switchTeacherTab(tab) {
+      state.teacherTab = tab;
       ['dashboard', 'students', 'presets', 'data'].forEach(t => {
-        document.getElementById(`teacher-tab-${t}`).classList.toggle('hidden', t !== tabName);
-        const btn = document.getElementById(`ttab-btn-${t}`);
-        if (t === tabName) {
-          btn.classList.add('border-udblue', 'text-udblue', 'bg-udblue-light/40', 'font-black');
-          btn.classList.remove('border-transparent', 'text-subink', 'font-bold');
-        } else {
-          btn.classList.remove('border-udblue', 'text-udblue', 'bg-udblue-light/40', 'font-black');
-          btn.classList.add('border-transparent', 'text-subink', 'font-bold');
-        }
+        document.getElementById(`ttab-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`ttab-btn-${t}`).classList.toggle('active', t === tab);
       });
-      renderTeacherCurrentTab();
-    };
-
-    function renderTeacherCurrentTab() {
-      if (state.teacherTab === 'dashboard') renderTeacherDashboard();
-      else if (state.teacherTab === 'students') renderTeacherStudentsManage();
-      else if (state.teacherTab === 'presets') renderTeacherPresets();
-      else if (state.teacherTab === 'data') {
-        setSaveStatus('saved');
-        renderTeacherPasswordSettings();
-      }
+      if (tab === 'dashboard') renderTeacherDashboard();
+      else if (tab === 'students') renderTeacherStudents();
+      else if (tab === 'presets') renderTeacherPresets();
+      else if (tab === 'data') { setSaveStatus('saved'); renderPasswordSettings(); }
     }
 
     // --- 先生タブ1：クラスいちらん ---
     function renderTeacherDashboard() {
-      const sumGrid = document.getElementById('teacher-summary-grid');
-      sumGrid.innerHTML = '';
-      const sortedStu = [...state.students].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-
-      sortedStu.forEach(stu => {
-        const theme = COLOR_THEMES[stu.color] || COLOR_THEMES.blue;
-        const myRecs = state.records.filter(r => r.studentId === stu.id);
-        const activeCount = myRecs.filter(r => r.status === 'active').length;
-        const latest = myRecs.sort((a, b) => b.createdAt - a.createdAt)[0];
-        const latestStr = latest ? formatFriendlyTime(latest.createdAt) : 'きろくなし';
-
+      const grid = document.getElementById('teacher-summary-grid');
+      grid.innerHTML = '';
+      state.students.forEach(stu => {
+        const th = THEMES[stu.color] || THEMES.blue;
+        const recs = state.records.filter(r => r.studentId === stu.id);
+        const active = recs.filter(r => r.status === 'active').length;
+        const latest = recs.sort((a, b) => b.createdAt - a.createdAt)[0];
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-2xl p-4 border-2 shadow-sm flex items-center gap-3';
-        card.style.borderColor = theme.border;
+        card.className = 'card row';
+        card.style.borderColor = th.border;
         card.innerHTML = `
-          <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shrink-0" style="background-color:${theme.bg};">${stu.avatar}</div>
-          <div class="flex-1 min-w-0">
-            <div class="font-black text-lg text-ink truncate">${escapeHtml(stu.name)}</div>
-            <div class="text-xs font-bold text-subink">いま ${activeCount}こ / ⭐ ${stu.stamps || 0}こ</div>
-            <div class="text-xs text-subink">最終：${latestStr}</div>
+          <div class="avatar-sm" style="background:${th.bg};">${stu.avatar}</div>
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:17px; font-weight:900;">${esc(stu.name)}</div>
+            <div style="font-size:13px; font-weight:700; color:var(--sub-ink);">いま ${active}こ / ⭐ ${stu.stamps || 0}こ</div>
+            <div style="font-size:12px; color:var(--sub-ink);">最終：${latest ? fmtTime(latest.createdAt) : 'きろくなし'}</div>
           </div>
         `;
-        sumGrid.appendChild(card);
+        grid.appendChild(card);
       });
 
-      // フィルタ選択肢更新
-      const stuSel = document.getElementById('teacher-filter-student');
+      const stuSel = document.getElementById('t-filter-student');
       const prevStu = stuSel.value || 'ALL';
-      stuSel.innerHTML = '<option value="ALL">すべての児童</option>' + sortedStu.map(s => `<option value="${s.id}">${s.avatar} ${escapeHtml(s.name)}</option>`).join('');
+      stuSel.innerHTML = '<option value="ALL">すべての児童</option>' +
+        state.students.map(s => `<option value="${s.id}">${s.avatar} ${esc(s.name)}</option>`).join('');
       stuSel.value = prevStu;
 
-      const plcSel = document.getElementById('teacher-filter-place');
+      const plcSel = document.getElementById('t-filter-place');
       const prevPlc = plcSel.value || 'ALL';
       const usedPlaces = Array.from(new Set(state.records.filter(r => r.status === 'active').map(r => r.placeName)));
-      plcSel.innerHTML = '<option value="ALL">すべての場所</option>' + usedPlaces.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+      plcSel.innerHTML = '<option value="ALL">すべての場所</option>' +
+        usedPlaces.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
       plcSel.value = prevPlc;
 
-      renderTeacherRecordsList();
+      renderTeacherRecords();
     }
 
-    function renderTeacherRecordsList() {
-      const container = document.getElementById('teacher-records-list');
-      const q = (document.getElementById('teacher-search-input').value || '').trim().toLowerCase();
-      const fStu = document.getElementById('teacher-filter-student').value;
-      const fPlc = document.getElementById('teacher-filter-place').value;
+    function renderTeacherRecords() {
+      const wrap = document.getElementById('teacher-records-wrap');
+      const q = (document.getElementById('t-search-input').value || '').trim().toLowerCase();
+      const fStu = document.getElementById('t-filter-student').value;
+      const fPlc = document.getElementById('t-filter-place').value;
 
       const list = state.records
         .filter(r => r.status === 'active')
@@ -1663,300 +2004,351 @@
         .filter(r => !q || r.itemName.toLowerCase().includes(q) || r.placeName.toLowerCase().includes(q))
         .sort((a, b) => b.createdAt - a.createdAt);
 
-      container.innerHTML = '';
+      wrap.innerHTML = '';
       if (list.length === 0) {
-        container.innerHTML = '<p class="text-center text-subink font-bold py-6">該当する記録はありません。</p>';
+        wrap.innerHTML = '<p style="text-align:center; color:var(--sub-ink); font-weight:700;">該当する記録はありません。</p>';
         return;
       }
 
       list.forEach(rec => {
         const stu = state.students.find(s => s.id === rec.studentId) || { name: '不明', avatar: '👤', color: 'blue' };
-        const theme = COLOR_THEMES[stu.color] || COLOR_THEMES.blue;
+        const th = THEMES[stu.color] || THEMES.blue;
         const row = document.createElement('div');
-        row.className = 'bg-cream rounded-2xl p-4 border-2 border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        row.className = 'row-between';
+        row.style.cssText = 'background:var(--bg-cream); border:2px solid var(--border-soft); border-radius:16px; padding:12px;';
         row.innerHTML = `
-          <div class="space-y-1.5 flex-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-black" style="background-color:${theme.bg}; color:${theme.text};">${stu.avatar} ${escapeHtml(stu.name)}</span>
-              <span class="text-xs font-bold text-subink">🕒 ${formatFriendlyTime(rec.createdAt)}</span>
+          <div>
+            <div class="row" style="gap:6px; margin-bottom:4px;">
+              <span class="count-pill" style="background:${th.bg}; color:${th.text}; font-size:12px;">${stu.avatar} ${esc(stu.name)}</span>
+              <span style="font-size:12px; color:var(--sub-ink); font-weight:700;">🕒 ${fmtTime(rec.createdAt)}</span>
             </div>
-            <div class="text-base sm:text-lg font-black text-ink">
-              ${rec.itemIcon} ${escapeHtml(rec.itemName)} <span class="text-udblue mx-1">➔</span> ${rec.placeIcon} <span class="text-udgreen-dark">${escapeHtml(rec.placeName)}</span>
+            <div style="font-size:16px; font-weight:900;">
+              ${rec.itemIcon} ${esc(rec.itemName)} <span style="color:var(--blue);">➔</span> ${rec.placeIcon} <span style="color:var(--green-dark);">${esc(rec.placeName)}</span>
             </div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            ${rec.photo ? `<button type="button" onclick="openPhotoModal('${rec.photo}')" class="min-h-[44px] px-3 rounded-xl bg-white border-2 border-stone-300 text-sm font-bold">📷 写真</button>` : ''}
-            <button type="button" class="proxy-take-btn min-h-[44px] px-4 rounded-xl bg-udorange-light border-2 border-udorange/40 text-udorange-dark font-black text-sm hover:bg-udorange hover:text-white">✅ 代理完了</button>
+          <div class="row">
+            ${rec.photo ? `<button type="button" class="btn btn-white" style="min-height:42px; padding:6px 10px; font-size:13px;" onclick="openPhotoModal('${rec.photo}')">📷 写真</button>` : ''}
+            <button type="button" class="btn btn-orange-soft btn-proxy-done" style="min-height:42px; padding:6px 12px; font-size:13px;">✅ 代理完了</button>
           </div>
         `;
-        row.querySelector('.proxy-take-btn').addEventListener('click', () => {
-          markRecordTaken(rec.id, false);
+        row.querySelector('.btn-proxy-done').onclick = () => {
+          markTaken(rec.id, false);
           showToast(`${stu.name}の「${rec.itemName}」を完了にしました`, false);
-        });
-        container.appendChild(row);
+        };
+        wrap.appendChild(row);
       });
     }
 
-    // 代理記録モーダル
-    window.openProxyRecordModal = function() {
+    function openProxyModal() {
       if (state.students.length === 0) { showToast('先に児童を登録してください', false); return; }
-      document.getElementById('proxy-student').innerHTML = state.students.map(s => `<option value="${s.id}">${s.avatar} ${escapeHtml(s.name)}</option>`).join('');
-      document.getElementById('proxy-item').innerHTML = state.items.filter(i => i.id !== 'item-other').map(i => `<option value="${i.id}">${i.icon} ${escapeHtml(i.name)}</option>`).join('');
-      document.getElementById('proxy-place').innerHTML = state.places.filter(p => p.id !== 'place-other').map(p => `<option value="${p.id}">${p.icon} ${escapeHtml(p.name)}</option>`).join('');
+      document.getElementById('proxy-student').innerHTML = state.students.map(s => `<option value="${s.id}">${s.avatar} ${esc(s.name)}</option>`).join('');
+      document.getElementById('proxy-item').innerHTML = state.items.filter(i => i.id !== 'item-other').map(i => `<option value="${i.id}">${i.icon} ${esc(i.name)}</option>`).join('');
+      document.getElementById('proxy-place').innerHTML = state.places.filter(p => p.id !== 'place-other').map(p => `<option value="${p.id}">${p.icon} ${esc(p.name)}</option>`).join('');
       document.getElementById('proxy-item-custom').value = '';
       document.getElementById('proxy-place-custom').value = '';
-      document.getElementById('modal-proxy-record').classList.remove('hidden');
-    };
-
-    window.saveProxyRecord = async function() {
-      const stuId = document.getElementById('proxy-student').value;
-      const customItem = document.getElementById('proxy-item-custom').value.trim();
-      const customPlace = document.getElementById('proxy-place-custom').value.trim();
-      const selItem = state.items.find(i => i.id === document.getElementById('proxy-item').value);
-      const selPlace = state.places.find(p => p.id === document.getElementById('proxy-place').value);
-
-      const rec = {
-        id: 'rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-        studentId: stuId,
-        itemName: customItem || (selItem ? selItem.name : 'もちもの'),
-        itemIcon: customItem ? '✨' : (selItem ? selItem.icon : '📦'),
-        placeName: customPlace || (selPlace ? selPlace.name : 'ばしょ'),
-        placeIcon: customPlace ? '📍' : (selPlace ? selPlace.icon : '📍'),
-        photo: null,
-        status: 'active',
-        createdAt: Date.now(),
-        takenAt: null
-      };
-      state.records.unshift(rec);
-      await saveRecordData(rec);
-      window.closeModal('modal-proxy-record');
-      renderTeacherDashboard();
-      showToast('代理で記録を追加しました', false);
-    };
-
-    // --- 先生タブ2：じどうかんり ---
-    function populateAvatarAndColorSelects() {
-      const avHtml = AVATAR_OPTIONS.map(a => `<option value="${a}">${a}</option>`).join('');
-      const colHtml = Object.entries(COLOR_THEMES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
-      ['new-student-avatar', 'edit-student-avatar'].forEach(id => document.getElementById(id).innerHTML = avHtml);
-      ['new-student-color', 'edit-student-color'].forEach(id => document.getElementById(id).innerHTML = colHtml);
+      document.getElementById('modal-proxy').classList.remove('hidden');
     }
 
-    window.addNewStudent = async function() {
-      const name = document.getElementById('new-student-name').value.trim();
+    async function saveProxyRecord() {
+      const stuId = document.getElementById('proxy-student').value;
+      const cItem = document.getElementById('proxy-item-custom').value.trim();
+      const cPlace = document.getElementById('proxy-place-custom').value.trim();
+      const sItem = state.items.find(i => i.id === document.getElementById('proxy-item').value);
+      const sPlace = state.places.find(p => p.id === document.getElementById('proxy-place').value);
+
+      state.records.unshift({
+        id: 'rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        studentId: stuId,
+        itemName: cItem || (sItem ? sItem.name : 'もちもの'),
+        itemIcon: cItem ? '✨' : (sItem ? sItem.icon : '📦'),
+        placeName: cPlace || (sPlace ? sPlace.name : 'ばしょ'),
+        placeIcon: cPlace ? '📍' : (sPlace ? sPlace.icon : '📍'),
+        photo: null, status: 'active', createdAt: Date.now(), takenAt: null
+      });
+      await persistAll();
+      closeModal('modal-proxy');
+      renderTeacherDashboard();
+      showToast('代理で記録を追加しました', false);
+    }
+
+    // --- 先生タブ2：じどうかんり ---
+    function populateSelects() {
+      const avHtml = AVATARS.map(a => `<option value="${a}">${a}</option>`).join('');
+      const coHtml = Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+      ['new-stu-avatar', 'edit-stu-avatar'].forEach(id => document.getElementById(id).innerHTML = avHtml);
+      ['new-stu-color', 'edit-stu-color'].forEach(id => document.getElementById(id).innerHTML = coHtml);
+    }
+
+    async function addStudent() {
+      const name = document.getElementById('new-stu-name').value.trim();
       if (!name) { showToast('なまえを入力してください', false); return; }
-      const stu = {
+      state.students.push({
         id: 'stu-' + Date.now(),
         name,
-        avatar: document.getElementById('new-student-avatar').value,
-        color: document.getElementById('new-student-color').value,
+        avatar: document.getElementById('new-stu-avatar').value,
+        color: document.getElementById('new-stu-color').value,
         stamps: 0,
         createdAt: Date.now()
-      };
-      state.students.push(stu);
-      await saveStudentData(stu);
-      document.getElementById('new-student-name').value = '';
-      renderTeacherStudentsManage();
+      });
+      await persistAll();
+      document.getElementById('new-stu-name').value = '';
+      renderTeacherStudents();
       showToast(`「${name}」を追加しました`, false);
-    };
+    }
 
-    function renderTeacherStudentsManage() {
-      const list = document.getElementById('teacher-students-manage-list');
-      list.innerHTML = '';
+    function renderTeacherStudents() {
+      const wrap = document.getElementById('teacher-students-list');
+      wrap.innerHTML = '';
       state.students.forEach(stu => {
-        const theme = COLOR_THEMES[stu.color] || COLOR_THEMES.blue;
-        const takenCount = state.records.filter(r => r.studentId === stu.id && r.status === 'taken').length;
-        const row = document.createElement('div');
-        row.className = 'bg-white rounded-2xl p-4 border-2 border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
-        row.innerHTML = `
-          <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl border-2" style="background-color:${theme.bg}; border-color:${theme.border};">${stu.avatar}</div>
+        const th = THEMES[stu.color] || THEMES.blue;
+        const takenCnt = state.records.filter(r => r.studentId === stu.id && r.status === 'taken').length;
+        const card = document.createElement('div');
+        card.className = 'card row-between';
+        card.innerHTML = `
+          <div class="row">
+            <div class="avatar-sm" style="background:${th.bg}; border:2px solid ${th.border};">${stu.avatar}</div>
             <div>
-              <div class="text-lg font-black text-ink">${escapeHtml(stu.name)}</div>
-              <div class="text-xs font-bold text-subink">⭐ スタンプ：${stu.stamps || 0}こ / とったよ履歴：${takenCount}件</div>
+              <div style="font-size:18px; font-weight:900;">${esc(stu.name)}</div>
+              <div style="font-size:13px; color:var(--sub-ink); font-weight:700;">⭐ ${stu.stamps || 0}こ / とったよ履歴：${takenCnt}件</div>
             </div>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" class="history-btn min-h-[44px] px-3 rounded-xl bg-udgreen-light text-udgreen-dark font-bold text-sm">📜 履歴・復元</button>
-            <button type="button" class="edit-btn min-h-[44px] px-3 rounded-xl bg-udblue-light text-udblue-dark font-bold text-sm">✏️ 編集</button>
-            <button type="button" class="del-btn min-h-[44px] px-3 rounded-xl bg-stone-200 text-ink font-bold text-sm">🗑️ 削除</button>
+          <div class="row">
+            <button type="button" class="btn btn-green-soft btn-hist" style="min-height:42px; font-size:13px;">📜 履歴・復元</button>
+            <button type="button" class="btn btn-blue-soft btn-edit" style="min-height:42px; font-size:13px;">✏️ 編集</button>
+            <button type="button" class="btn btn-gray btn-del" style="min-height:42px; font-size:13px;">🗑️ 削除</button>
           </div>
         `;
-        row.querySelector('.history-btn').addEventListener('click', () => openHistoryModal(stu));
-        row.querySelector('.edit-btn').addEventListener('click', () => openEditStudentModal(stu));
-        row.querySelector('.del-btn').addEventListener('click', () => {
-          openConfirmModal('児童の削除', `「${stu.name}」を削除しますか？（記録データも非表示になります）`, async () => {
+        card.querySelector('.btn-hist').onclick = () => openHistoryModal(stu);
+        card.querySelector('.btn-edit').onclick = () => {
+          document.getElementById('edit-stu-id').value = stu.id;
+          document.getElementById('edit-stu-name').value = stu.name;
+          document.getElementById('edit-stu-avatar').value = stu.avatar;
+          document.getElementById('edit-stu-color').value = stu.color;
+          document.getElementById('modal-edit-stu').classList.remove('hidden');
+        };
+        card.querySelector('.btn-del').onclick = () => {
+          openConfirmModal('児童の削除', `「${stu.name}」を削除しますか？`, async () => {
             state.students = state.students.filter(s => s.id !== stu.id);
-            await deleteStudentData(stu.id);
-            renderTeacherStudentsManage();
+            await persistAll();
+            renderTeacherStudents();
             showToast(`「${stu.name}」を削除しました`, false);
           });
-        });
-        list.appendChild(row);
+        };
+        wrap.appendChild(card);
       });
     }
 
-    function openEditStudentModal(stu) {
-      document.getElementById('edit-student-id').value = stu.id;
-      document.getElementById('edit-student-name').value = stu.name;
-      document.getElementById('edit-student-avatar').value = stu.avatar;
-      document.getElementById('edit-student-color').value = stu.color;
-      document.getElementById('modal-edit-student').classList.remove('hidden');
+    async function saveEditStudent() {
+      const id = document.getElementById('edit-stu-id').value;
+      const stu = state.students.find(s => s.id === id);
+      const name = document.getElementById('edit-stu-name').value.trim();
+      if (!stu || !name) return;
+      stu.name = name;
+      stu.avatar = document.getElementById('edit-stu-avatar').value;
+      stu.color = document.getElementById('edit-stu-color').value;
+      await persistAll();
+      closeModal('modal-edit-stu');
+      renderTeacherStudents();
+      showToast('児童情報を更新しました', false);
     }
 
-    window.saveEditedStudent = async function() {
-      const id = document.getElementById('edit-student-id').value;
-      const stu = state.students.find(s => s.id === id);
-      if (!stu) return;
-      const name = document.getElementById('edit-student-name').value.trim();
-      if (!name) return;
-      stu.name = name;
-      stu.avatar = document.getElementById('edit-student-avatar').value;
-      stu.color = document.getElementById('edit-student-color').value;
-      await saveStudentData(stu);
-      window.closeModal('modal-edit-student');
-      renderTeacherStudentsManage();
-      showToast('児童情報を更新しました', false);
-    };
-
     function openHistoryModal(stu) {
-      document.getElementById('modal-history-title').textContent = `📜 ${stu.name} の とったよ履歴`;
-      const list = document.getElementById('modal-history-list');
+      document.getElementById('history-title').textContent = `📜 ${stu.name} の とったよ履歴`;
+      const list = document.getElementById('history-list');
       list.innerHTML = '';
       const taken = state.records.filter(r => r.studentId === stu.id && r.status === 'taken').sort((a, b) => (b.takenAt || 0) - (a.takenAt || 0));
-
       if (taken.length === 0) {
-        list.innerHTML = '<p class="text-center text-subink font-bold py-6">とったよ履歴はありません。</p>';
+        list.innerHTML = '<p style="text-align:center; color:var(--sub-ink); font-weight:700;">とったよ履歴はありません。</p>';
       } else {
         taken.forEach(rec => {
-          const item = document.createElement('div');
-          item.className = 'bg-cream rounded-2xl p-3 border border-stone-200 flex items-center justify-between gap-2';
-          item.innerHTML = `
-            <div class="text-sm font-bold text-ink">
-              <div>${rec.itemIcon} ${escapeHtml(rec.itemName)} ➔ ${rec.placeIcon} ${escapeHtml(rec.placeName)}</div>
-              <div class="text-xs text-subink">完了：${formatFriendlyTime(rec.takenAt || rec.createdAt)}</div>
+          const row = document.createElement('div');
+          row.className = 'row-between';
+          row.style.cssText = 'background:var(--bg-cream); border:1px solid var(--border-soft); border-radius:14px; padding:10px 12px;';
+          row.innerHTML = `
+            <div style="font-size:14px; font-weight:800;">
+              <div>${rec.itemIcon} ${esc(rec.itemName)} ➔ ${rec.placeIcon} ${esc(rec.placeName)}</div>
+              <div style="font-size:12px; color:var(--sub-ink);">完了：${fmtTime(rec.takenAt || rec.createdAt)}</div>
             </div>
-            <button type="button" class="restore-btn min-h-[44px] px-3 rounded-xl bg-udgreen text-white font-black text-xs shrink-0">↩️ 復元</button>
+            <button type="button" class="btn btn-green btn-restore" style="min-height:42px; padding:6px 12px; font-size:13px;">↩️ もどす</button>
           `;
-          item.querySelector('.restore-btn').addEventListener('click', async () => {
+          row.querySelector('.btn-restore').onclick = async () => {
             rec.status = 'active';
             rec.takenAt = null;
-            await saveRecordData(rec);
+            await persistAll();
             openHistoryModal(stu);
+            renderTeacherStudents();
             showToast(`「${rec.itemName}」を復元しました`, false);
-          });
-    // --- 先生タブ4：パスワード設定・バックアップ・CSV・初期化 ---
-    function renderTeacherPasswordSettings() {
-      const badge = document.getElementById('pw-mode-badge');
-      const saveBtn = document.getElementById('pw-save-btn');
-      const resetBtn = document.getElementById('pw-reset-quiz-btn');
-      const hintInput = document.getElementById('pw-hint-input');
-      const errEl = document.getElementById('pw-form-error');
-      if (errEl) errEl.classList.add('hidden');
+          };
+          list.appendChild(row);
+        });
+      }
+      document.getElementById('modal-history').classList.remove('hidden');
+    }
+
+    // --- 先生タブ3：もちもの・ばしょ ---
+    function renderTeacherPresets() {
+      const iWrap = document.getElementById('teacher-items-wrap');
+      iWrap.innerHTML = '';
+      state.items.forEach(item => {
+        const tag = document.createElement('span');
+        tag.className = 'preset-tag';
+        tag.innerHTML = `<span>${item.icon} ${esc(item.name)}</span>` +
+          (item.id !== 'item-other' ? `<button type="button" style="color:var(--orange); font-weight:900; padding:2px 6px;">✕</button>` : '');
+        const del = tag.querySelector('button');
+        if (del) del.onclick = async () => {
+          state.items = state.items.filter(i => i.id !== item.id);
+          await persistAll();
+          renderTeacherPresets();
+        };
+        iWrap.appendChild(tag);
+      });
+
+      const pWrap = document.getElementById('teacher-places-wrap');
+      pWrap.innerHTML = '';
+      state.places.forEach(place => {
+        const tag = document.createElement('span');
+        tag.className = 'preset-tag';
+        tag.innerHTML = `<span>${place.icon} ${esc(place.name)}</span>` +
+          (place.id !== 'place-other' ? `<button type="button" style="color:var(--orange); font-weight:900; padding:2px 6px;">✕</button>` : '');
+        const del = tag.querySelector('button');
+        if (del) del.onclick = async () => {
+          state.places = state.places.filter(p => p.id !== place.id);
+          await persistAll();
+          renderTeacherPresets();
+        };
+        pWrap.appendChild(tag);
+      });
+    }
+
+    async function addPresetItem() {
+      const name = document.getElementById('new-item-name').value.trim();
+      if (!name) return;
+      const icon = document.getElementById('new-item-icon').value;
+      const idx = state.items.findIndex(i => i.id === 'item-other');
+      const obj = { id: 'i-' + Date.now(), name, icon };
+      if (idx >= 0) state.items.splice(idx, 0, obj); else state.items.push(obj);
+      await persistAll();
+      document.getElementById('new-item-name').value = '';
+      renderTeacherPresets();
+    }
+
+    async function addPresetPlace() {
+      const name = document.getElementById('new-place-name').value.trim();
+      if (!name) return;
+      const icon = document.getElementById('new-place-icon').value;
+      const idx = state.places.findIndex(p => p.id === 'place-other');
+      const obj = { id: 'p-' + Date.now(), name, icon };
+      if (idx >= 0) state.places.splice(idx, 0, obj); else state.places.push(obj);
+      await persistAll();
+      document.getElementById('new-place-name').value = '';
+      renderTeacherPresets();
+    }
+
+    function confirmResetPresets() {
+      openConfirmModal('プリセット初期化', 'もちもの・ばしょ一覧を初期状態に戻しますか？', async () => {
+        state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        state.places = JSON.parse(JSON.stringify(DEFAULT_PLACES));
+        await persistAll();
+        renderTeacherPresets();
+        showToast('初期状態に戻しました', false);
+      });
+    }
+
+    // --- 先生タブ4：パスワード・バックアップ・CSV・初期化 ---
+    function renderPasswordSettings() {
+      const badge = document.getElementById('pw-status-badge');
+      const saveBtn = document.getElementById('btn-pw-save');
+      const resetBtn = document.getElementById('btn-pw-reset');
+      document.getElementById('pw-err').classList.add('hidden');
 
       if (state.teacherPassword) {
         badge.textContent = '🔐 じぶんのパスワード（設定ずみ）';
-        badge.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full bg-udgreen-light text-udgreen-dark text-xs sm:text-sm font-black';
+        badge.style.background = 'var(--green-light)';
+        badge.style.color = 'var(--green-dark)';
         saveBtn.textContent = 'パスワードを変更する';
         resetBtn.classList.remove('hidden');
-        if (hintInput && !hintInput.value) hintInput.value = state.teacherPasswordHint || '';
+        document.getElementById('pw-hint').value = state.teacherPasswordHint || '';
       } else {
         badge.textContent = '🔢 かけ算クイズ（初期設定）';
-        badge.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full bg-udblue-light text-udblue-dark text-xs sm:text-sm font-black';
+        badge.style.background = 'var(--blue-light)';
+        badge.style.color = 'var(--blue-dark)';
         saveBtn.textContent = 'このパスワードで設定する';
         resetBtn.classList.add('hidden');
       }
     }
 
-    window.saveTeacherPassword = async function() {
-      const newPw = document.getElementById('pw-new-input').value.trim();
-      const confPw = document.getElementById('pw-confirm-input').value.trim();
-      const hint = document.getElementById('pw-hint-input').value.trim();
-      const errEl = document.getElementById('pw-form-error');
+    async function saveTeacherPassword() {
+      const pw = document.getElementById('pw-new').value.trim();
+      const cf = document.getElementById('pw-confirm').value.trim();
+      const hint = document.getElementById('pw-hint').value.trim();
+      const err = document.getElementById('pw-err');
 
-      if (!newPw) {
-        errEl.textContent = '新しいパスワードを入力してください。';
-        errEl.classList.remove('hidden');
-        return;
-      }
-      if (newPw !== confPw) {
-        errEl.textContent = 'かくにん用パスワードが一致しません。';
-        errEl.classList.remove('hidden');
-        return;
-      }
+      if (!pw) { err.textContent = '新しいパスワードを入力してください。'; err.classList.remove('hidden'); return; }
+      if (pw !== cf) { err.textContent = '確認用パスワードが一致しません。'; err.classList.remove('hidden'); return; }
 
-      errEl.classList.add('hidden');
-      state.teacherPassword = newPw;
+      err.classList.add('hidden');
+      state.teacherPassword = pw;
       state.teacherPasswordHint = hint;
-      await saveSettingsData();
+      await persistAll();
+      document.getElementById('pw-new').value = '';
+      document.getElementById('pw-confirm').value = '';
+      renderPasswordSettings();
+      showToast('パスワードを設定しました！', false);
+    }
 
-      document.getElementById('pw-new-input').value = '';
-      document.getElementById('pw-confirm-input').value = '';
-      renderTeacherPasswordSettings();
-      showToast('先生画面のパスワードを設定しました！', false);
-    };
-
-    window.confirmResetPasswordToQuiz = function() {
+    function confirmResetPwToQuiz() {
       openConfirmModal('かけ算クイズに戻す', 'カスタムパスワードを解除し、初期設定の「かけ算クイズ」に戻しますか？', async () => {
         state.teacherPassword = null;
         state.teacherPasswordHint = '';
-        document.getElementById('pw-new-input').value = '';
-        document.getElementById('pw-confirm-input').value = '';
-        document.getElementById('pw-hint-input').value = '';
-        await saveSettingsData();
-        renderTeacherPasswordSettings();
-        showToast('ロック方式をかけ算クイズに戻しました', false);
+        document.getElementById('pw-new').value = '';
+        document.getElementById('pw-confirm').value = '';
+        document.getElementById('pw-hint').value = '';
+        await persistAll();
+        renderPasswordSettings();
+        showToast('かけ算クイズに戻しました', false);
       });
-    };
+    }
 
-    window.exportBackupJSON = function() {
+    function exportBackupJSON() {
       const data = {
         exportedAt: new Date().toISOString(),
         students: state.students,
         records: state.records,
         items: state.items,
         places: state.places,
-        teacherPassword: state.teacherPassword || null,
-        teacherPasswordHint: state.teacherPasswordHint || ''
+        teacherPassword: state.teacherPassword,
+        teacherPasswordHint: state.teacherPasswordHint
       };
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `oitayo-memo-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    };
+      downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+        `oitayo-memo-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    }
 
-    window.importBackupJSON = function(e) {
+    function importBackupJSON(e) {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = async (ev) => {
         try {
-          const data = JSON.parse(ev.target.result);
-          if (!Array.isArray(data.students) || !Array.isArray(data.records)) throw new Error('Invalid');
-          state.students = data.students;
-          state.records = data.records;
-          if (Array.isArray(data.items)) state.items = data.items;
-          if (Array.isArray(data.places)) state.places = data.places;
-          if ('teacherPassword' in data) state.teacherPassword = data.teacherPassword || null;
-          if ('teacherPasswordHint' in data) state.teacherPasswordHint = data.teacherPasswordHint || '';
-          await idbClear('students'); await idbClear('records');
-          for (const s of state.students) await saveStudentData(s);
-          for (const r of state.records) await saveRecordData(r);
-          await saveSettingsData();
+          const d = JSON.parse(ev.target.result);
+          if (!Array.isArray(d.students) || !Array.isArray(d.records)) throw new Error('Invalid');
+          state.students = d.students;
+          state.records = d.records;
+          if (Array.isArray(d.items)) state.items = d.items;
+          if (Array.isArray(d.places)) state.places = d.places;
+          if ('teacherPassword' in d) state.teacherPassword = d.teacherPassword || null;
+          if ('teacherPasswordHint' in d) state.teacherPasswordHint = d.teacherPasswordHint || '';
+          await persistAll();
+          renderPasswordSettings();
           showToast('バックアップから復元しました！', false);
-          renderTeacherCurrentTab();
         } catch (err) {
           showToast('JSONファイルの読み込みに失敗しました', false);
         }
       };
       reader.readAsText(file);
       e.target.value = '';
-    };
+    }
 
-    window.exportRecordsCSV = function() {
+    function exportRecordsCSV() {
       const header = ['児童名', 'もちもの', 'ばしょ', '状態', '記録日時', '完了日時'];
       const rows = state.records.map(r => {
         const stu = state.students.find(s => s.id === r.studentId);
@@ -1970,71 +2362,69 @@
         ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
       });
       const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `oitayo-memo-records-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    };
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }),
+        `oitayo-memo-records-${new Date().toISOString().slice(0, 10)}.csv`);
+    }
 
-    window.confirmResetAllData = function() {
-      openConfirmModal('全データ初期化', 'すべての児童・記録・スタンプ・パスワード設定を消去して初期サンプルに戻します。よろしいですか？', async () => {
-        await idbClear('students'); await idbClear('records'); await idbClear('settings');
-        state.items = [...DEFAULT_ITEMS];
-        state.places = [...DEFAULT_PLACES];
-        state.students = [...SAMPLE_STUDENTS];
-        state.records = [...SAMPLE_RECORDS];
+    function confirmResetAllData() {
+      openConfirmModal('全データの初期化', 'すべての児童・記録・スタンプ・パスワード設定を消去して初期サンプルに戻します。よろしいですか？', async () => {
+        state.students = JSON.parse(JSON.stringify(SAMPLE_STUDENTS));
+        state.records = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
+        state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        state.places = JSON.parse(JSON.stringify(DEFAULT_PLACES));
         state.teacherPassword = null;
         state.teacherPasswordHint = '';
-        await saveSettingsData();
-        for (const s of state.students) await saveStudentData(s);
-        for (const r of state.records) await saveRecordData(r);
+        await persistAll();
         showToast('全データを初期化しました', false);
-        window.goHome();
+        goHome();
       });
-    };
+    }
 
-    // ==========================================
-    // 10. モーダル・トースト・ユーティリティ
-    // ==========================================
-    window.openPhotoModal = function(src) {
+    // =========================================================
+    // 8. 共通モーダル・トースト・ユーティリティ
+    // =========================================================
+    function openPhotoModal(src) {
       document.getElementById('modal-photo-img').src = src;
       document.getElementById('modal-photo').classList.remove('hidden');
-    };
+    }
 
-    window.closeModal = function(id) {
+    function closeModal(id) {
       document.getElementById(id).classList.add('hidden');
-    };
+    }
 
     function openConfirmModal(title, msg, onOk) {
-      document.getElementById('confirm-modal-title').textContent = title;
-      document.getElementById('confirm-modal-msg').textContent = msg;
-      const okBtn = document.getElementById('confirm-modal-ok');
-      const newBtn = okBtn.cloneNode(true);
-      okBtn.parentNode.replaceChild(newBtn, okBtn);
-      newBtn.addEventListener('click', async () => {
-        window.closeModal('modal-confirm');
-        await onOk();
-      });
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      const oldBtn = document.getElementById('confirm-ok-btn');
+      const newBtn = oldBtn.cloneNode(true);
+      oldBtn.parentNode.replaceChild(newBtn, oldBtn);
+      newBtn.onclick = async () => { closeModal('modal-confirm'); await onOk(); };
       document.getElementById('modal-confirm').classList.remove('hidden');
     }
 
-    function showToast(msg, showUndo = false) {
-      document.getElementById('toast-message').textContent = msg;
+    function showToast(msg, showUndo) {
+      document.getElementById('toast-msg').textContent = msg;
       document.getElementById('toast-undo-btn').classList.toggle('hidden', !showUndo);
-      document.getElementById('toast-container').classList.remove('hidden');
+      document.getElementById('toast').classList.remove('hidden');
       if (state.toastTimer) clearTimeout(state.toastTimer);
-      state.toastTimer = setTimeout(hideToast, 8000); // 誤タップ対策で8秒間表示
+      state.toastTimer = setTimeout(hideToast, 8000);
     }
 
     function hideToast() {
-      document.getElementById('toast-container').classList.add('hidden');
+      document.getElementById('toast').classList.add('hidden');
       if (state.toastTimer) { clearTimeout(state.toastTimer); state.toastTimer = null; }
     }
 
-    function formatFriendlyTime(ts) {
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function fmtTime(ts) {
       const d = new Date(ts);
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -2047,116 +2437,107 @@
       return `${d.getMonth() + 1}/${d.getDate()} ${hh}:${mm}`;
     }
 
-    function escapeHtml(str) {
-      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    // ==========================================
-    // 11. 初期化・イベント登録
-    // ==========================================
+    // =========================================================
+    // 9. 起動・イベント登録
+    // =========================================================
     async function boot() {
-      populateAvatarAndColorSelects();
-      await initStorage();
-      renderHomeStudents();
+      populateSelects();
+      await loadAll();
+      renderHome();
 
-      // 児童ステップ1〜3のイベント
+      // ステップ1〜3
       document.getElementById('custom-item-input').addEventListener('input', (e) => {
-        const val = e.target.value.trim();
-        if (val) { state.draft.itemId = 'item-other'; state.draft.itemName = val; state.draft.itemIcon = '✨'; renderItemGrid(); }
+        const v = e.target.value.trim();
+        if (v) { state.draft.itemId = 'item-other'; state.draft.itemName = v; state.draft.itemIcon = '✨'; renderItemChoices(); }
         else if (state.draft.itemId === 'item-other') state.draft.itemName = '';
-        validateStep1();
+        document.getElementById('btn-to-step2').disabled = !state.draft.itemName.trim();
       });
-      document.getElementById('to-step-2-btn').addEventListener('click', () => {
-        document.getElementById('selected-item-badge').textContent = `${state.draft.itemIcon} ${state.draft.itemName}`;
-        updateStepUI(2);
-        window.speakText('ステップ2。どこに おいたか えらんでね');
-      });
+      document.getElementById('btn-to-step2').onclick = () => {
+        document.getElementById('badge-selected-item').textContent = `${state.draft.itemIcon} ${state.draft.itemName}`;
+        updateStep(2);
+        speakText('どこに おいたか えらんでね');
+      };
       document.getElementById('custom-place-input').addEventListener('input', (e) => {
-        const val = e.target.value.trim();
-        if (val) { state.draft.placeId = 'place-other'; state.draft.placeName = val; state.draft.placeIcon = '📍'; renderPlaceGrid(); }
+        const v = e.target.value.trim();
+        if (v) { state.draft.placeId = 'place-other'; state.draft.placeName = v; state.draft.placeIcon = '📍'; renderPlaceChoices(); }
         else if (state.draft.placeId === 'place-other') state.draft.placeName = '';
-        validateStep2();
+        document.getElementById('btn-to-step3').disabled = !state.draft.placeName.trim();
       });
-      document.getElementById('back-to-step-1-btn').addEventListener('click', () => updateStepUI(1));
-      document.getElementById('to-step-3-btn').addEventListener('click', prepareConfirmStep);
-      document.getElementById('back-to-step-2-btn').addEventListener('click', () => updateStepUI(2));
-      document.getElementById('speak-confirm-btn').addEventListener('click', () => window.speakText(`${state.draft.itemName} を ${state.draft.placeName} に おいたよ`, true));
-      document.getElementById('photo-input').addEventListener('change', handlePhotoUpload);
-      document.getElementById('photo-clear-btn').addEventListener('click', () => {
+      document.getElementById('btn-back-step1').onclick = () => updateStep(1);
+      document.getElementById('btn-to-step3').onclick = () => {
+        document.getElementById('confirm-item-icon').textContent = state.draft.itemIcon;
+        document.getElementById('confirm-item-name').textContent = state.draft.itemName;
+        document.getElementById('confirm-place-icon').textContent = state.draft.placeIcon;
+        document.getElementById('confirm-place-name').textContent = state.draft.placeName;
+        document.getElementById('confirm-sentence').textContent = `「${state.draft.itemName}」を「${state.draft.placeName}」に おいたよ！`;
+        updateStep(3);
+        speakText(`${state.draft.itemName} を ${state.draft.placeName} に おいたよ。これで いいかな？`);
+      };
+      document.getElementById('btn-back-step2').onclick = () => updateStep(2);
+      document.getElementById('btn-speak-confirm').onclick = () => speakText(`${state.draft.itemName} を ${state.draft.placeName} に おいたよ`, true);
+      document.getElementById('photo-file-input').addEventListener('change', handlePhotoFile);
+      document.getElementById('btn-photo-clear').onclick = () => {
         state.draft.photo = null;
-        document.getElementById('photo-input').value = '';
-        document.getElementById('photo-preview-container').classList.add('hidden');
-        document.getElementById('photo-clear-btn').classList.add('hidden');
-      });
-      document.getElementById('save-record-btn').addEventListener('click', saveNewStudentRecord);
-      document.getElementById('record-another-btn').addEventListener('click', resetDraft);
-      document.getElementById('go-to-list-btn').addEventListener('click', () => { resetDraft(); window.switchStudentTab('list'); });
+        document.getElementById('photo-file-input').value = '';
+        document.getElementById('photo-preview-wrap').classList.add('hidden');
+        document.getElementById('btn-photo-clear').classList.add('hidden');
+      };
+      document.getElementById('btn-save-record').onclick = saveStudentRecord;
+      document.getElementById('btn-record-more').onclick = resetDraft;
+      document.getElementById('btn-go-list').onclick = () => { resetDraft(); switchStudentTab('list'); };
 
-      // 児童検索・スタンプページ
-      const sSearch = document.getElementById('student-search-input');
-      const sClear = document.getElementById('student-search-clear');
-      sSearch.addEventListener('input', (e) => {
+      // 検索・スタンプ・Undo
+      document.getElementById('student-search-input').addEventListener('input', (e) => {
         state.studentSearch = e.target.value;
-        sClear.classList.toggle('hidden', !state.studentSearch);
-        renderStudentRecordsList();
+        renderStudentRecords();
       });
-      sClear.addEventListener('click', () => {
-        state.studentSearch = ''; sSearch.value = ''; sClear.classList.add('hidden'); renderStudentRecordsList();
-      });
-      document.getElementById('stamp-prev-page').addEventListener('click', () => { if (state.stampPage > 1) { state.stampPage--; renderStudentStampSheet(); } });
-      document.getElementById('stamp-next-page').addEventListener('click', () => { state.stampPage++; renderStudentStampSheet(); });
+      document.getElementById('btn-stamp-prev').onclick = () => { if (state.stampPage > 1) { state.stampPage--; renderStampSheet(); } };
+      document.getElementById('btn-stamp-next').onclick = () => { state.stampPage++; renderStampSheet(); };
+      document.getElementById('toast-undo-btn').onclick = undoTaken;
 
-      // トーストUndo
-      document.getElementById('toast-undo-btn').addEventListener('click', undoTakenRecord);
-
-      // 先生ダッシュボード検索
-      ['teacher-search-input', 'teacher-filter-student', 'teacher-filter-place'].forEach(id => {
-        document.getElementById(id).addEventListener('input', renderTeacherRecordsList);
-        document.getElementById(id).addEventListener('change', renderTeacherRecordsList);
+      // 先生検索
+      ['t-search-input', 't-filter-student', 't-filter-place'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderTeacherRecords);
+        document.getElementById(id).addEventListener('change', renderTeacherRecords);
       });
 
-      // ロック解除モーダル：Enterキー対応
-      ['lock-quiz-answer', 'lock-password-input'].forEach(id => {
+      // ロック解除Enterキー対応
+      ['lock-quiz-input', 'lock-pw-input'].forEach(id => {
         document.getElementById(id).addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') window.verifyTeacherLock();
+          if (e.key === 'Enter') verifyTeacherLock();
         });
       });
 
-      // 救済措置：3秒間長押しでパスワードを初期設定（かけ算クイズ）に戻す
-      const lpBtn = document.getElementById('lock-longpress-reset-btn');
-      const lpBar = document.getElementById('lock-longpress-bar');
-      let lpTimer = null;
-      let lpStart = 0;
-      const LP_DURATION = 3000;
-
-      const cancelLongPress = () => {
-        if (lpTimer) { clearInterval(lpTimer); lpTimer = null; }
-        lpBar.style.width = '0%';
-      };
-
-      const startLongPress = (e) => {
+      // 3秒長押しリセット
+      const lpBtn = document.getElementById('btn-longpress-reset');
+      const lpBar = document.getElementById('longpress-bar');
+      let lpTimer = null, lpStart = 0;
+      const stopLP = () => { if (lpTimer) { clearInterval(lpTimer); lpTimer = null; } lpBar.style.width = '0%'; };
+      const startLP = (e) => {
         e.preventDefault();
-        cancelLongPress();
+        stopLP();
         lpStart = Date.now();
         lpTimer = setInterval(async () => {
           const elapsed = Date.now() - lpStart;
-          const pct = Math.min(100, (elapsed / LP_DURATION) * 100);
-          lpBar.style.width = `${pct}%`;
-          if (elapsed >= LP_DURATION) {
-            cancelLongPress();
+          lpBar.style.width = Math.min(100, (elapsed / 3000) * 100) + '%';
+          if (elapsed >= 3000) {
+            stopLP();
             state.teacherPassword = null;
             state.teacherPasswordHint = '';
-            await saveSettingsData();
-            showToast('パスワードを初期設定（かけ算クイズ）に戻しました', false);
-            window.openTeacherLockModal();
+            await persistAll();
+            showToast('かけ算クイズに戻しました', false);
+            openTeacherLockModal();
           }
         }, 40);
       };
-
-      lpBtn.addEventListener('pointerdown', startLongPress);
-      lpBtn.addEventListener('pointerup', cancelLongPress);
-      lpBtn.addEventListener('pointerleave', cancelLongPress);
-      lpBtn.addEventListener('pointercancel', cancelLongPress);
+      lpBtn.addEventListener('pointerdown', startLP);
+      lpBtn.addEventListener('pointerup', stopLP);
+      lpBtn.addEventListener('pointerleave', stopLP);
+      lpBtn.addEventListener('pointercancel', stopLP);
     }
 
     window.addEventListener('DOMContentLoaded', boot);
